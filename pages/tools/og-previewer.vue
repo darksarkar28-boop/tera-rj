@@ -43,44 +43,44 @@ const twitterCardType = ref<TwitterCardType>('summary_large_image')
 const codeFormat = ref<CodeExportFormat>('nextjs')
 const isCopied = ref(false)
 
-const url = ref('https://avttr.studio/tools/og-previewer')
-const title = ref('Avttr Studio — Next-Gen Creative Web Utilities & Media Toolkit')
+const url = ref(new URL('/tools/og-previewer', useRequestURL()).href)
+const title = ref('rj-terabox — Next-Gen Creative Web Utilities & Media Toolkit')
 const description = ref('All-in-one suite of high-performance developer tools, media scrapers, SVG optimizers, device mockups, and client-side web utilities.')
-const siteName = ref('Avttr Studio')
+const siteName = ref('rj-terabox')
 const imageUrl = ref('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&h=630&q=80')
 const themeColor = ref('#3b82f6')
-const twitterHandle = ref('@avttr_studio')
+const twitterHandle = ref('')
 
 const PRESETS = [
   {
     name: 'SaaS Platform',
-    url: 'https://avttr.studio',
-    title: 'Avttr Studio — Next-Gen Creative Web Utilities & Media Toolkit',
+    url: useRequestURL().origin,
+    title: 'rj-terabox — Next-Gen Creative Web Utilities & Media Toolkit',
     description: 'All-in-one suite of high-performance developer tools, media scrapers, SVG optimizers, device mockups, and client-side web utilities.',
-    siteName: 'Avttr Studio',
+    siteName: 'rj-terabox',
     imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&h=630&q=80',
     themeColor: '#3b82f6',
-    twitterHandle: '@avttr_studio',
+    twitterHandle: '',
   },
   {
     name: 'Tech Blog Post',
-    url: 'https://blog.avttr.studio/mastering-tailwind-v4',
+    url: 'https://example.com/blog/mastering-tailwind-v4',
     title: 'Mastering Tailwind CSS v4 & Nuxt 3 in Production',
     description: 'A deep dive into CSS theme variables, fluid responsive design tokens, and building high-performance modern web apps.',
-    siteName: 'Avttr Engineering',
+    siteName: 'Example Engineering',
     imageUrl: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1200&h=630&q=80',
     themeColor: '#10b981',
-    twitterHandle: '@avttr_dev',
+    twitterHandle: '@example_dev',
   },
   {
     name: 'Product Showcase',
-    url: 'https://shop.avttr.studio/products/minimalist-desk-mat',
+    url: 'https://example.com/shop/products/minimalist-desk-mat',
     title: 'Obsidian Desk Mat — Precision Felt & Vegan Leather',
     description: 'Engineered for developers and creators. Waterproof nano-coating with anti-fray stitched edges and ultra-smooth glide surface.',
-    siteName: 'Avttr Goods',
+    siteName: 'Example Goods',
     imageUrl: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=1200&h=630&q=80',
     themeColor: '#f59e0b',
-    twitterHandle: '@avttr_goods',
+    twitterHandle: '@example_goods',
   }
 ]
 
@@ -569,7 +569,7 @@ const OG_REFERENCE_DATA = [
                 v-model="siteName"
                 type="text"
                 class="w-full px-3 py-2 bg-[#121212] border border-[var(--border-subtle)] rounded-lg text-xs text-white focus:outline-hidden focus:border-white/40"
-                placeholder="Avttr Studio"
+                placeholder="rj-terabox"
               />
             </div>
 
@@ -758,7 +758,7 @@ const OG_REFERENCE_DATA = [
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-sm text-white truncate">Avttr Studio</span>
+                    <span class="font-bold text-sm text-white truncate">rj-terabox</span>
                     <span class="text-xs text-[#71767b] font-mono">{{ twitterHandle }}</span>
                     <span class="text-xs text-[#71767b]">· Just now</span>
                   </div>
@@ -818,7 +818,7 @@ const OG_REFERENCE_DATA = [
                 </div>
                 <div>
                   <div class="flex items-center gap-2">
-                    <span class="font-semibold text-sm text-white">Avttr Bot</span>
+                    <span class="font-semibold text-sm text-white">rj-terabox Bot</span>
                     <span class="px-1 py-0.5 rounded text-[10px] bg-[#5865f2] text-white uppercase font-bold">APP</span>
                     <span class="text-xs text-[#949ba4]">Today at 12:00 PM</span>
                   </div>

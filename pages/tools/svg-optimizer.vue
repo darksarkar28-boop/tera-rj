@@ -45,7 +45,7 @@ const optRemoveIds = ref(false)
 
 const SAMPLE_SVGS = {
   logo: `<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:sketch="http://www.bohemiancoding.com/sketch/ns">
-  <!-- Generator: Figma to Avttr Studio -->
+  <!-- Generator: Figma to rj-terabox -->
   <defs>
     <linearGradient id="paint0_linear" x1="20" y1="20" x2="180" y2="180" gradientUnits="userSpaceOnUse">
       <stop stop-color="#3B82F6"/>

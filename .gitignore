@@ -8,6 +8,9 @@ dist
 # Dependencies
 node_modules
 .pnpm-store
+.venv/
+/target/
+/build/
 
 # Environment & Secrets
 .env
@@ -35,7 +38,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .vercel
-.env*
 
 # Video production & promo film
 film/

@@ -115,7 +115,7 @@ export interface Translations {
 
 const translations: Record<Locale, Translations> = {
   en: {
-    appName: 'Avttr Studio',
+    appName: 'rj-terabox',
     appSubtitle: 'Nuxt 3 + shadcn',
     dashboard: 'Dashboard',
     allDownloaders: 'All Dashboard',
@@ -124,7 +124,7 @@ const translations: Record<Locale, Translations> = {
     systemStorage: 'System & Storage',
     downloadHistory: 'Download History',
     quickSearch: 'Quick Search',
-    userProfile: 'avttr',
+    userProfile: 'rj-terabox',
 
     heroTitle: 'Fast media tools, processed locally.',
     heroSubtitle: 'Universal downloader, audio trimmer, and asset optimizer without server tracking.',
@@ -381,7 +381,7 @@ const translations: Record<Locale, Translations> = {
     },
   },
   id: {
-    appName: 'Avttr Studio',
+    appName: 'rj-terabox',
     appSubtitle: 'Nuxt 3 + shadcn',
     dashboard: 'Dashboard',
     allDownloaders: 'All Dashboard',
@@ -390,7 +390,7 @@ const translations: Record<Locale, Translations> = {
     systemStorage: 'Sistem & Riwayat',
     downloadHistory: 'Riwayat Unduhan',
     quickSearch: 'Pencarian Cepat',
-    userProfile: 'avttr',
+    userProfile: 'rj-terabox',
 
     heroTitle: 'Alat olah media cepat, diproses langsung di perangkat.',
     heroSubtitle: 'Downloader serbaguna, pemotong audio, dan pengoptimal aset tanpa pelacakan server.',

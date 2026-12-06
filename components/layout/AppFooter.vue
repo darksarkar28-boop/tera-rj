@@ -11,7 +11,7 @@ const { openSettings } = useSettings()
   <footer class="mt-auto border-t border-[var(--border-subtle)] py-4 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-tertiary)]">
     <!-- Left Copyright & Guarantee -->
     <div class="flex items-center gap-2 text-center sm:text-left">
-      <span>© 2026 Avttr Studio</span>
+      <span>© 2026 rj-terabox</span>
       <span class="opacity-40">•</span>
       <span class="hidden sm:inline">{{ t.footerPrivacy }}</span>
     </div>
@@ -31,7 +31,7 @@ const { openSettings } = useSettings()
       <span class="opacity-40">•</span>
 
       <a
-        href="https://github.com/BranProHengker/avttr-studio"
+        href="https://github.com/pujahalder34675-creator/rj-terabox"
         target="_blank"
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"

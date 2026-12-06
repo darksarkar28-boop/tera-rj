@@ -16,8 +16,8 @@ export function addWhatsAppStickerExif(
 ): Uint8Array {
   const jsonPayload = JSON.stringify({
     'sticker-pack-id': metadata.id || `avttr.${Date.now()}`,
-    'sticker-pack-name': metadata.pack || 'Avttr Stickers',
-    'sticker-pack-publisher': metadata.author || 'Avttr Studio',
+    'sticker-pack-name': metadata.pack || 'rj-terabox Stickers',
+    'sticker-pack-publisher': metadata.author || 'rj-terabox',
     emojis: metadata.emojis && metadata.emojis.length > 0 ? metadata.emojis : ['✨']
   })
 

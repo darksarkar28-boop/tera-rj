@@ -1,5 +1,5 @@
 # Design System — Shadcnblocks Admin Kit (DESIGN.md)
-## Avttr Studio — Enterprise-Grade Minimalist & Modern Dashboard
+## rj-terabox — Enterprise-Grade Minimalist & Modern Dashboard
 
 ---
 

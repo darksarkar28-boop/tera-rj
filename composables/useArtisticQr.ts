@@ -54,7 +54,7 @@ export function adjustBrightness(hex: string, percent: number): string {
 export function useArtisticQr() {
   const generateArtisticSvg = (options: ArtisticQrOptions): string => {
     const {
-      text = 'https://github.com/BranProHengker/avttr-studio',
+      text = 'https://github.com/pujahalder34675-creator/rj-terabox',
       style = 'default',
       anchorStyle = 'rounded',
       lineDirection = 'horizontal',
@@ -71,7 +71,7 @@ export function useArtisticQr() {
       cubeHeight = 8,
     } = options
 
-    const qr = QRCode.create(text || 'https://avttr.studio', {
+    const qr = QRCode.create(text || 'https://github.com/pujahalder34675-creator/rj-terabox', {
       errorCorrectionLevel,
     })
 

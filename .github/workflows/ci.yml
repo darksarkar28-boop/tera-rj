@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v4
+
+      - name: Prepare root app source
+        id: app
+        shell: bash
+        run: |
+          app_dir="$(mktemp -d "$RUNNER_TEMP/rj-terabox.XXXXXX")"
+          git archive HEAD -- . ':(exclude)vendor' | tar -x -C "$app_dir"
+          printf 'dir=%s\n' "$app_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: pnpm lint
+
+      - name: Typecheck
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: pnpm typecheck
+
+      - name: Build
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: pnpm build
+
+      - name: Test
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: pnpm test

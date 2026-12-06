@@ -1,3 +1,5 @@
+import { serviceBase } from '~/server/utils/serviceEndpoints'
+
 export interface LrcTrackItem {
   id: number
   trackName: string
@@ -25,10 +27,11 @@ export default defineEventHandler(async (event) => {
   const searchTerm = q || `${track} ${artist}`.trim()
 
   try {
-    const url = `https://lrclib.net/api/search?q=${encodeURIComponent(searchTerm)}`
+    const base = serviceBase('LRCLIB_API_URL', 'https://lrclib.net')
+    const url = `${base}/api/search?q=${encodeURIComponent(searchTerm)}`
     const data = await $fetch<LrcTrackItem[]>(url, {
       headers: {
-        'User-Agent': 'AvttrStudio/1.0 (https://studio.avttr.my.id)'
+        'User-Agent': 'rj-terabox/1.0 (https://github.com/pujahalder34675-creator/rj-terabox)'
       },
       timeout: 10000
     })

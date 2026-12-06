@@ -92,7 +92,7 @@ export default defineEventHandler(async (event): Promise<FetchResponse> => {
 
   let branch = parsedBranch || 'main'
   const headers = {
-    'User-Agent': 'Avttr-Studio-SkillSpector/1.0',
+    'User-Agent': 'rj-terabox-SkillSpector/1.0',
     'Accept': 'application/vnd.github.v3+json',
   }
 

@@ -565,7 +565,7 @@ const downloadAllZip = async () => {
     const content = await zip.generateAsync({ type: 'blob' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(content)
-    link.download = `avttr_compressed_images_${Date.now()}.zip`
+    link.download = `rj-terabox_compressed_images_${Date.now()}.zip`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

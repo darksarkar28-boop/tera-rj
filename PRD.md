@@ -1,9 +1,9 @@
 # Product Requirements Document (PRD)
-## Project: Avttr Studio (Shadcnblocks Edition — All-in-One Productivity Hub & Multi-Downloader)
+## Project: rj-terabox (Shadcnblocks Edition — All-in-One Productivity Hub & Multi-Downloader)
 
 ### 1. Overview & Problem Statement
 * **Background:** Web utilities and social media downloaders on the internet are plagued by aggressive popups, intrusive redirect ads, deceptive click targets, captcha walls, and privacy-invasive tracking.
-* **Goal:** Build **Avttr Studio** — a fast, privacy-focused, zero-ads personal web suite and multi-platform media downloader built with Nuxt 3 and designed in the high-density, professional aesthetic of **Shadcnblocks Admin Kit**.
+* **Goal:** Build **rj-terabox** — a fast, privacy-focused, zero-ads personal web suite and multi-platform media downloader built with Nuxt 3 and designed in the high-density, professional aesthetic of **Shadcnblocks Admin Kit**.
 * **Primary Value Proposition:** Single-click media downloading from 15+ social media platforms without ads, combined with client-side browser productivity tools (images, colors, developer formatters), streaming proxy, and local history.
 
 ---
@@ -55,7 +55,7 @@
 
 ### 4. User Experience & Navigation Structure
 * **Sidebar (Collapsible 280px):**
-  * Brand Header: Logo + "Avttr Studio" + Version pill.
+  * Brand Header: Logo + "rj-terabox" + Version pill.
   * Global Search Trigger (`Ctrl + K` / `⌘K`).
   * Navigation Sections with live item counters (Downloaders, Images, Color, Dev Tools).
   * Footer: Download History trigger & privacy guarantee.

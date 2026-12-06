@@ -30,7 +30,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 useHead({
-  title: 'Anime Scene Search — Identify Anime by Screenshot Frame | Avttr Studio',
+  title: 'Anime Scene Search — Identify Anime by Screenshot Frame | rj-terabox',
   meta: [
     {
       name: 'description',
@@ -67,14 +67,7 @@ const videoPlayerRef = ref<HTMLVideoElement | null>(null)
 const fetchQuota = async () => {
   isLoadingQuota.value = true
   try {
-    let meData: TraceMoeMeResponse
-    try {
-      const res = await fetch('https://api.trace.moe/me')
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      meData = await res.json()
-    } catch {
-      meData = await $fetch<TraceMoeMeResponse>('/api/tools/anime-trace')
-    }
+    const meData = await $fetch<TraceMoeMeResponse>('/api/tools/anime-trace')
     if (meData && typeof meData.quota === 'number') {
       dailyQuota.value = meData.quota
       dailyQuotaUsed.value = meData.quotaUsed
@@ -242,68 +235,38 @@ const runSearch = async (blob: Blob | null, externalUrl?: string) => {
   searchResults.value = []
   selectedMatchIndex.value = 0
 
-  const queryParams = new URLSearchParams()
-  queryParams.set('anilistInfo', '')
-  if (cutBorders.value) {
-    queryParams.set('cutBorders', '')
-  }
-
   try {
-    let data: TraceMoeResponse
-    let headers: Headers | null = null
+    const body: { url?: string; imageBase64?: string; cutBorders: boolean } = {
+      cutBorders: cutBorders.value,
+    }
 
     if (externalUrl) {
-      queryParams.set('url', externalUrl)
-      try {
-        const res = await fetch(`https://api.trace.moe/search?${queryParams.toString()}`)
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-        headers = res.headers
-        data = await res.json()
-      } catch (err) {
-        data = await $fetch<TraceMoeResponse>('/api/tools/anime-trace', {
-          method: 'POST',
-          body: { url: externalUrl, cutBorders: cutBorders.value }
-        })
-      }
+      body.url = externalUrl
     } else if (blob) {
       const optimizedBlob = await downscaleImageForSearch(blob)
-      try {
-        const res = await fetch(`https://api.trace.moe/search?${queryParams.toString()}`, {
-          method: 'POST',
-          body: optimizedBlob,
-          headers: { 'Content-Type': 'image/jpeg' }
-        })
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-        headers = res.headers
-        data = await res.json()
-      } catch (err) {
+      body.imageBase64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
-        const base64Promise = new Promise<string>((resolve) => {
-          reader.onloadend = () => resolve(reader.result as string)
-          reader.readAsDataURL(optimizedBlob)
-        })
-        const base64 = await base64Promise
-        data = await $fetch<TraceMoeResponse>('/api/tools/anime-trace', {
-          method: 'POST',
-          body: { imageBase64: base64, cutBorders: cutBorders.value }
-        })
-      }
+        reader.onload = () => resolve(reader.result as string)
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(optimizedBlob)
+      })
     } else {
       throw new Error('No image provided')
     }
 
-    if (data.error) {
-      throw new Error(data.error)
-    }
+    const response = await $fetch.raw<TraceMoeResponse>('/api/tools/anime-trace', {
+      method: 'POST',
+      body,
+    })
+    const data = response._data
+    if (!data || data.error) throw new Error(data?.error || 'Empty search response')
 
     searchResults.value = data.result || []
 
     if (data.quota !== undefined) dailyQuota.value = data.quota
     if (data.quotaUsed !== undefined) dailyQuotaUsed.value = data.quotaUsed
-    if (headers) {
-      const remaining = headers.get('x-ratelimit-remaining') || headers.get('ratelimit-remaining')
-      if (remaining) rateLimitRemaining.value = parseInt(remaining, 10)
-    }
+    const remaining = response.headers.get('x-ratelimit-remaining') || response.headers.get('ratelimit-remaining')
+    if (remaining) rateLimitRemaining.value = parseInt(remaining, 10)
 
     if (searchResults.value.length > 0) {
       toast.success(

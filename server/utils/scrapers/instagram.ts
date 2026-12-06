@@ -1,4 +1,5 @@
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
+import { apiskuUrl } from '../serviceEndpoints'
 
 function unwrapCdnUrl(urlStr: string): string {
   if (!urlStr) return ''
@@ -101,7 +102,7 @@ export const instagramScraper: PlatformScraper = {
 
     // Strategy 1: Siputzx SSSInstagram Engine (Primary - Fast for Reels & Multi-Slide Media)
     try {
-      const apiUrl = `https://api.siputzx.my.id/api/d/sssinstagram?url=${encodeURIComponent(cleanUrl)}`
+      const apiUrl = `${apiskuUrl('igdl', 'sssinstagram')}?url=${encodeURIComponent(cleanUrl)}`
       const res = await fetch(apiUrl, {
         method: 'GET',
         headers: {
@@ -147,7 +148,7 @@ export const instagramScraper: PlatformScraper = {
 
     // Strategy 2: Multi-Item Fallback for Posts, Carousel & Photos (SaveFrom)
     try {
-      const savefromRes = await fetch('https://api.siputzx.my.id/api/d/savefrom', {
+      const savefromRes = await fetch(apiskuUrl('savefrom'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

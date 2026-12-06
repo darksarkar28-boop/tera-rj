@@ -376,7 +376,7 @@ const downloadGif = () => {
   if (!generatedGifUrl.value) return
   const a = document.createElement('a')
   a.href = generatedGifUrl.value
-  const baseName = videoFile.value?.name.replace(/\.[^/.]+$/, '') || 'avttr_clip'
+  const baseName = videoFile.value?.name.replace(/\.[^/.]+$/, '') || 'rj-terabox_clip'
   a.download = `${baseName}_${targetDimensions.value.width}x${targetDimensions.value.height}_${fps.value}fps.gif`
   document.body.appendChild(a)
   a.click()

@@ -30,7 +30,7 @@ const toast = useToast()
 const { t } = useI18n()
 
 useHead({
-  title: 'Teleprompter Video Studio — Webcam Recorder with Smart Cue Cards | Avttr Studio',
+  title: 'Teleprompter Video Studio — Webcam Recorder with Smart Cue Cards | rj-terabox',
   meta: [
     {
       name: 'description',

@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
 import { resolveCobalt } from './cobaltFallback'
+import { apiskuUrl } from '../serviceEndpoints'
 
 export const facebookScraper: PlatformScraper = {
   name: 'facebook',
@@ -8,7 +9,7 @@ export const facebookScraper: PlatformScraper = {
 
   async resolve(url: string): Promise<ScraperResult> {
     try {
-      const res = await fetch('https://api.siputzx.my.id/api/d/facebook', {
+      const res = await fetch(apiskuUrl('facebook'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),

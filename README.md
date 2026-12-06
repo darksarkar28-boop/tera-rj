@@ -1,26 +1,26 @@
 <div align="center">
 
-# Avttr Studio
+# rj-terabox
 
 **The zero-telemetry, ad-free personal web workspace for media, design, and developer utilities.**
 
 [![Nuxt 3](https://img.shields.io/badge/Nuxt_3-00DC82?style=flat&logo=nuxtdotjs&logoColor=white)](https://nuxt.com)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![100% Client-Side](https://img.shields.io/badge/Privacy-100%25_Client--Side-10B981?style=flat)](https://studio.avttr.my.id)
-[![Zero Ads](https://img.shields.io/badge/Ads-Zero_Adware-black?style=flat)](https://studio.avttr.my.id)
+[![100% Client-Side](https://img.shields.io/badge/Privacy-100%25_Client--Side-10B981?style=flat)](https://github.com/pujahalder34675-creator/rj-terabox)
+[![Zero Ads](https://img.shields.io/badge/Ads-Zero_Adware-black?style=flat)](https://github.com/pujahalder34675-creator/rj-terabox)
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial-blue?style=flat)](LICENSE)
 
-[**Live Studio**](https://studio.avttr.my.id) • [**Features**](#available-features) • [**Tech Stack**](#tech-stack) • [**Open Source Credits**](#open-source-credits--scraper-inspirations) • [**Self-Hosting**](#local-development) • [**Contribution**](#contribution-guide) • [**Bahasa Indonesia**](#bahasa-indonesia)
+[**Repository**](https://github.com/pujahalder34675-creator/rj-terabox) • [**Features**](#available-features) • [**Tech Stack**](#tech-stack) • [**Open Source Credits**](#open-source-credits--scraper-inspirations) • [**Self-Hosting**](#local-development) • [**Contribution**](#contribution-guide) • [**Bahasa Indonesia**](#bahasa-indonesia)
 
 </div>
 
 ---
 
 > **The Anti-SaaS & Ad-Free Manifesto:**  
-> Stop paying \$20/month SaaS subscriptions for basic utilities or wrestling with ad-choked downloaders that track your data. Avttr Studio brings together multi-platform media downloaders, developer forensic utilities, and client-side design tools into one unified, distraction-free workspace.
+> Stop paying \$20/month SaaS subscriptions for basic utilities or wrestling with ad-choked downloaders that track your data. rj-terabox brings together multi-platform media downloaders, developer forensic utilities, and client-side design tools into one unified, distraction-free workspace.
 
-### Why Avttr Studio?
+### Why rj-terabox?
 
 - **100% Client-Side Privacy**: Almost all file tasks (image compression, background removal, PDF manipulation, audio cutting, and data hashing) run directly inside your browser via WebAssembly, Web Crypto, and HTML5 Canvas. Your files never touch a remote server.
 - **Zero Adware & Zero Pop-ups**: Clean, unboxed interface built with dark mode design tokens and keyboard ergonomics (`Cmd+K`).
@@ -97,7 +97,7 @@ Every tool in this section runs entirely in the browser using WebAssembly, the C
 
 ## Open-Source Credits & Scraper Inspirations
 
-Avttr Studio stands on the shoulders of the open-source community. We gratefully acknowledge the following open-source engines, scrapers, APIs, and libraries that power or inspired features across this workspace:
+rj-terabox stands on the shoulders of the open-source community. We gratefully acknowledge the following open-source engines, scrapers, APIs, and libraries that power or inspired features across this workspace:
 
 | Feature / Domain | Project / Source | Role & Attribution |
 | :--- | :--- | :--- |
@@ -121,7 +121,7 @@ Avttr Studio stands on the shoulders of the open-source community. We gratefully
 
 ## Contribution guide
 
-Avttr Studio is an open-source project. Contributions for new tools, bug fixes, or scraper improvements are welcome.
+rj-terabox is an open-source project. Contributions for new tools, bug fixes, or scraper improvements are welcome.
 
 All contributions must go through a standard GitHub Pull Request (PR). Every PR is reviewed and tested by the project owner before being merged into the main branch.
 
@@ -132,8 +132,8 @@ All contributions must go through a standard GitHub Pull Request (PR). Every PR 
 
 2. **Clone your fork locally**
    ```bash
-   git clone https://github.com/<your-username>/avttr-studio.git
-   cd avttr-studio
+   git clone https://github.com/<your-username>/rj-terabox.git
+   cd rj-terabox
    ```
 
 3. **Install dependencies**
@@ -177,7 +177,7 @@ All contributions must go through a standard GitHub Pull Request (PR). Every PR 
    ```
 
 8. **Open a Pull Request**
-   - Go to the main repository: `https://github.com/BranProHengker/avttr-studio`.
+   - Go to the main repository: `https://github.com/pujahalder34675-creator/rj-terabox`.
    - Click **Compare & pull request**.
    - Write a clear summary of what was added or fixed, and include a screenshot for visual changes.
    - The owner will review your PR for functionality, styling consistency, and security before merging.
@@ -186,33 +186,50 @@ All contributions must go through a standard GitHub Pull Request (PR). Every PR 
 
 ## Local development
 
-### Prerequisites:
-- Node.js version 18.x or 20.x
-- npm or pnpm
+Use the Node.js version in [.node-version](.node-version) and pnpm 11.25.0. FFmpeg is optional for server-side media conversion.
 
-### Getting started:
+Create a temporary source copy for dependency installs and generated files.
 
 ```bash
-# Clone repository
-git clone https://github.com/BranProHengker/avttr-studio.git
-cd avttr-studio
+git clone https://github.com/pujahalder34675-creator/rj-terabox.git
+cd rj-terabox
 
-# Install dependencies
-npm install
-
-# Start local dev server
-npm run dev
+app_dir="$(mktemp -d)"
+git archive HEAD -- . ':(exclude)vendor' | tar -x -C "$app_dir"
+cd "$app_dir"
+cp .env.example .env
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Open your browser at `http://localhost:3000`.
-
-### Production build:
+Open `http://localhost:3000`. To validate and run the production build from the source copy:
 
 ```bash
-npm run build
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+node --env-file-if-exists=.env .output/server/index.mjs
 ```
 
-The output files will be generated in `.output/` and are ready for deployment on any Node.js environment or serverless platform.
+### Optional services and configuration
+
+The app uses its existing public endpoints when a service variable is blank. Set a variable to the HTTP base URL of your own instance to use it for that provider. Each service runs separately from Nuxt. See its upstream documentation for its database, service credentials, and startup commands.
+
+| Variable | Source snapshot | Base URL |
+|---|---|---|
+| `COBALT_API_URL` | [Cobalt](vendor/cobalt/) | API root for the Cobalt POST endpoint |
+| `INVIDIOUS_API_URL` | [Invidious](vendor/invidious/) | Instance root before `/api/v1` |
+| `FXTWITTER_API_URL` | [FxEmbed](vendor/FxEmbed/) | API realm, for example `http://127.0.0.1:8787/api` for the local worker |
+| `VXTWITTER_API_URL` | [BetterTwitFix](vendor/BetterTwitFix/) | API hostname before `/Twitter/status` |
+| `APISKU_API_URL` | [apisku](vendor/apisku/) | Instance root before `/api/d` |
+| `TRACE_MOE_API_URL` | [trace.moe API](vendor/trace.moe-api/) | Instance root before `/me` and `/search` |
+| `LRCLIB_API_URL` | [LRCLIB](vendor/lrclib/) | Instance root before `/api/search` |
+| `JINA_READER_API_URL` | [Jina Reader](vendor/reader/) | Reader prefix before the target URL |
+
+Each service can install its dependencies in its own build directory using the package manager and lockfile shipped with that service. [Vendored revisions](vendor/MANIFEST.md)
+
+Set `NUXT_PUBLIC_SITE_URL` to the public origin for social previews. The default uses the request origin. The blank credentials in [.env.example](.env.example) apply to optional features. `REMOVE_BG_API_KEY` enables background removal. `GROQ_API_KEY` and `GROQ_API_KEY_BACKUP` support AI design and SlopSpector features. `GEMINI_API_KEY` and `GEMINI_API_KEY_BACKUP` support document conversion, lyric transliteration, and the SlopSpector fallback. `TERABOX_COOKIE` supplies a TeraBox session for authenticated downloads. `COOKIE_JSON` and `NDUS_COOKIE` remain aliases.
 
 ---
 
@@ -232,20 +249,20 @@ Author website: [heybran.my.id](https://heybran.my.id) | GitHub: [@BranProHengke
 [![Nuxt 3](https://img.shields.io/badge/Nuxt_3-00DC82?style=flat&logo=nuxtdotjs&logoColor=white)](https://nuxt.com)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![100% Client-Side](https://img.shields.io/badge/Privasi-100%25_Client--Side-10B981?style=flat)](https://studio.avttr.my.id)
-[![Tanpa Iklan](https://img.shields.io/badge/Iklan-Bebas_Adware-black?style=flat)](https://studio.avttr.my.id)
+[![100% Client-Side](https://img.shields.io/badge/Privasi-100%25_Client--Side-10B981?style=flat)](https://github.com/pujahalder34675-creator/rj-terabox)
+[![Tanpa Iklan](https://img.shields.io/badge/Iklan-Bebas_Adware-black?style=flat)](https://github.com/pujahalder34675-creator/rj-terabox)
 [![Lisensi](https://img.shields.io/badge/Lisensi-PolyForm_Noncommercial-blue?style=flat)](LICENSE)
 
-[**Situs Langsung**](https://studio.avttr.my.id) • [**Fitur Tersedia**](#fitur-yang-tersedia) • [**Teknologi**](#teknologi) • [**Kredit Open Source**](#kredit-open-source--inspirasi-scraper) • [**Jalankan di Lokal**](#menjalankan-proyek-di-lokal) • [**Panduan Kontribusi**](#panduan-kontribusi) • [**English**](#avttr-studio)
+[**Repositori**](https://github.com/pujahalder34675-creator/rj-terabox) • [**Fitur Tersedia**](#fitur-yang-tersedia) • [**Teknologi**](#teknologi) • [**Kredit Open Source**](#kredit-open-source--inspirasi-scraper) • [**Jalankan di Lokal**](#menjalankan-proyek-di-lokal) • [**Panduan Kontribusi**](#panduan-kontribusi) • [**English**](#rj-terabox)
 
 </div>
 
 ---
 
 > **Manifesto Bebas Iklan & Anti-SaaS:**  
-> Berhenti membayar biaya langganan SaaS bulanan hanya untuk utility harian sederhana, atau terjebak situs downloader penuh iklan pop-up dan pelacak privasi. Avttr Studio menyatukan downloader media multi-platform dan puluhan web tool langsung ke dalam satu workspace bersih berbasis client-side.
+> Berhenti membayar biaya langganan SaaS bulanan hanya untuk utility harian sederhana, atau terjebak situs downloader penuh iklan pop-up dan pelacak privasi. rj-terabox menyatukan downloader media multi-platform dan puluhan web tool langsung ke dalam satu workspace bersih berbasis client-side.
 
-### Mengapa Avttr Studio?
+### Mengapa rj-terabox?
 
 - **Privasi 100% Client-Side**: Hampir seluruh pemrosesan berkas (kompresi gambar, background remover AI, manipulasi PDF, pemotong audio, dan hash data) diproses langsung di browser lokal pengguna via WebAssembly, Web Crypto, dan Canvas API tanpa pernah dikirim ke server.
 - **Bebas Iklan & Tanpa Pop-up**: Tampilan antarmuka unboxed yang bersih dan elegan, ramah navigasi keyboard (`Cmd+K`), dan default tema gelap yang nyaman.
@@ -322,7 +339,7 @@ Semua tool di kategori ini diproses langsung di browser menggunakan WebAssembly,
 
 ## Kredit Open-Source & Inspirasi Scraper
 
-Avttr Studio dibangun di atas kontribusi komunitas open-source. Kami memberikan apresiasi dan atribusi penuh kepada proyek-proyek dan engine berikut yang menginspirasi atau mentenagai fitur di dalam platform ini:
+rj-terabox dibangun di atas kontribusi komunitas open-source. Kami memberikan apresiasi dan atribusi penuh kepada proyek-proyek dan engine berikut yang menginspirasi atau mentenagai fitur di dalam platform ini:
 
 | Fitur / Layanan | Proyek / Sumber | Peran & Atribusi |
 | :--- | :--- | :--- |
@@ -357,8 +374,8 @@ Semua penambahan fitur baru akan dicek terlebih dahulu melalui Pull Request (PR)
 
 2. **Clone hasil fork ke lokal**
    ```bash
-   git clone https://github.com/<username-kamu>/avttr-studio.git
-   cd avttr-studio
+   git clone https://github.com/<username-kamu>/rj-terabox.git
+   cd rj-terabox
    ```
 
 3. **Pasang dependencies**
@@ -403,7 +420,7 @@ Semua penambahan fitur baru akan dicek terlebih dahulu melalui Pull Request (PR)
    ```
 
 8. **Buka Pull Request (PR)**
-   - Masuk ke repositori utama di GitHub: `https://github.com/BranProHengker/avttr-studio`.
+   - Masuk ke repositori utama di GitHub: `https://github.com/pujahalder34675-creator/rj-terabox`.
    - Klik **Compare & pull request**.
    - Berikan deskripsi ringkas mengenai apa yang ditambahkan atau diperbaiki, serta screenshot jika ada perubahan visual antarmuka.
    - Tunggu proses review. Jika ada catatan atau masukan penyesuaian, diskusikan di kolom komentar PR. Setelah lolos review, PR akan di-merge ke branch `main`.
@@ -412,33 +429,33 @@ Semua penambahan fitur baru akan dicek terlebih dahulu melalui Pull Request (PR)
 
 ## Menjalankan proyek di lokal
 
-### Prasyarat:
-- Node.js versi 18.x atau 20.x
-- npm atau pnpm
+Gunakan versi Node.js di [.node-version](.node-version) dan pnpm 11.25.0. FFmpeg opsional untuk konversi media di server.
 
-### Langkah instalasi:
+Siapkan salinan sementara untuk instalasi dependensi dan hasil build.
 
 ```bash
-# Clone repository
-git clone https://github.com/BranProHengker/avttr-studio.git
-cd avttr-studio
+git clone https://github.com/pujahalder34675-creator/rj-terabox.git
+cd rj-terabox
 
-# Install dependensi
-npm install
-
-# Jalankan server development
-npm run dev
+app_dir="$(mktemp -d)"
+git archive HEAD -- . ':(exclude)vendor' | tar -x -C "$app_dir"
+cd "$app_dir"
+cp .env.example .env
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Buka peramban di `http://localhost:3000`.
-
-### Build untuk produksi:
+Buka `http://localhost:3000`. Untuk memeriksa dan menjalankan build produksi:
 
 ```bash
-npm run build
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+node --env-file-if-exists=.env .output/server/index.mjs
 ```
 
-Hasil build akan berada di direktori `.output/` dan siap dideploy ke platform hosting seperti VPS, Vercel, Netlify, atau Node.js server.
+Atur URL layanan yang dihosting sendiri dan kredensial fitur opsional di `.env`. [Konfigurasi layanan](#optional-services-and-configuration)
 
 ---
 

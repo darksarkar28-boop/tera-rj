@@ -19,7 +19,7 @@ export function useZip() {
 
     try {
       const zip = new JSZip()
-      const folderName = title.replace(/[^a-z0-9_-]/gi, '_').substring(0, 30) || 'avttr_images'
+      const folderName = title.replace(/[^a-z0-9_-]/gi, '_').substring(0, 30) || 'rj-terabox_images'
       const folder = zip.folder(folderName) || zip
 
       let completed = 0

@@ -1,5 +1,5 @@
 /**
- * Security utilities for Avttr Studio
+ * Security utilities for rj-terabox
  * Provides SSRF protection, private IP validation, trusted host verification,
  * and in-memory sliding-window rate limiting.
  */

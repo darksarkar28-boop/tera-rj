@@ -1,5 +1,6 @@
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
 import { resolveCobalt } from './cobaltFallback'
+import { serviceBase } from '../serviceEndpoints'
 import vm from 'node:vm'
 
 const INVIDIOUS_INSTANCES = [
@@ -41,8 +42,8 @@ function extractYouTubeVideoId(url: string): string | null {
   return null
 }
 
-async function fetchInvidiousVideo(videoId: string): Promise<ScraperResult | null> {
-  for (const instance of INVIDIOUS_INSTANCES) {
+async function fetchInvidiousVideo(videoId: string, instances = INVIDIOUS_INSTANCES): Promise<ScraperResult | null> {
+  for (const instance of instances) {
     try {
       const res = await fetch(`${instance}/api/v1/videos/${videoId}`, {
         headers: {
@@ -274,6 +275,12 @@ export const youtubeScraper: PlatformScraper = {
 
   async resolve(url: string): Promise<ScraperResult> {
     const videoId = extractYouTubeVideoId(url)
+    const localInvidious = serviceBase('INVIDIOUS_API_URL')
+    if (videoId && localInvidious) {
+      const result = await fetchInvidiousVideo(videoId, [localInvidious])
+      if (result) return result
+    }
+
     const fallbackThumb = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : undefined
     let metaTitle = 'YouTube Video'
     let metaAuthor: { name: string; username: string } | undefined
@@ -307,8 +314,8 @@ export const youtubeScraper: PlatformScraper = {
       }
     }
 
-    // Strategy 2: Invidious Resolver Cluster
-    if (videoId) {
+    // Strategy 2: Public Invidious instances
+    if (videoId && !localInvidious) {
       const invidiousResult = await fetchInvidiousVideo(videoId)
       if (invidiousResult && invidiousResult.success) {
         if (!invidiousResult.author && metaAuthor) invidiousResult.author = metaAuthor

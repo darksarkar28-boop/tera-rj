@@ -392,29 +392,30 @@ watch(
           </div>
 
           <!-- Single Image Option (When not a carousel) -->
-          <div
-            v-for="(item, idx) in imageMedias"
-            v-if="!isCarousel && imageMedias.length === 1"
-            :key="'img-single-' + idx"
-            class="flex items-center justify-between p-3 bg-[var(--bg-card)] border border-[var(--border-card)] rounded-lg hover:border-[var(--border-card-hover)] hover:bg-[var(--bg-card-hover)] transition-all col-span-full"
-          >
-            <div>
-              <div class="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <span>{{ item.quality || 'High Definition Photo' }}</span>
-              </div>
-              <div class="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">
-                {{ item.format?.toUpperCase() || 'JPG' }} • Size: <span class="text-[var(--text-secondary)] font-medium">{{ formatSize(item.size) }}</span>
-              </div>
-            </div>
-
-            <Button
-              variant="primary"
-              size="sm"
-              @click="downloadMediaItem(item, result.title || `${result.platform}_photo`)"
+          <template v-if="!isCarousel && imageMedias.length === 1">
+            <div
+              v-for="(item, idx) in imageMedias"
+              :key="'img-single-' + idx"
+              class="flex items-center justify-between p-3 bg-[var(--bg-card)] border border-[var(--border-card)] rounded-lg hover:border-[var(--border-card-hover)] hover:bg-[var(--bg-card-hover)] transition-all col-span-full"
             >
-              Download Photo
-            </Button>
-          </div>
+              <div>
+                <div class="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <span>{{ item.quality || 'High Definition Photo' }}</span>
+                </div>
+                <div class="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">
+                  {{ item.format?.toUpperCase() || 'JPG' }} • Size: <span class="text-[var(--text-secondary)] font-medium">{{ formatSize(item.size) }}</span>
+                </div>
+              </div>
+
+              <Button
+                variant="primary"
+                size="sm"
+                @click="downloadMediaItem(item, result.title || `${result.platform}_photo`)"
+              >
+                Download Photo
+              </Button>
+            </div>
+          </template>
 
           <!-- Audio Option -->
           <div

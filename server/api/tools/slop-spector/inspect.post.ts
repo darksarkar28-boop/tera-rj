@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import * as cheerio from 'cheerio'
 import { getGenericCache, setGenericCache } from '~/server/utils/cache'
+import { serviceBase } from '~/server/utils/serviceEndpoints'
 
 interface Finding {
   cat: 'fingerprint' | 'copy' | 'layout' | 'visual' | 'type' | 'motion' | 'nitpick'
@@ -109,7 +110,8 @@ export default defineEventHandler(async (event) => {
     })
   } catch {
     try {
-      html = await $fetch<string>(`https://r.jina.ai/${url}`, {
+      const base = serviceBase('JINA_READER_API_URL', 'https://r.jina.ai')
+      html = await $fetch<string>(`${base}/${url}`, {
         headers: { 'X-Return-Format': 'html' },
         timeout: 12000
       })

@@ -1,5 +1,6 @@
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
 import { resolveCobalt } from './cobaltFallback'
+import { serviceBase } from '../serviceEndpoints'
 
 export const twitterScraper: PlatformScraper = {
   name: 'twitter',
@@ -12,9 +13,10 @@ export const twitterScraper: PlatformScraper = {
     // 1. Primary Method: Fast fxtwitter API (Full support for GIFs, videos, and multi-photos)
     if (tweetId) {
       try {
-        const response = await fetch(`https://api.fxtwitter.com/i/status/${tweetId}`, {
+        const base = serviceBase('FXTWITTER_API_URL', 'https://api.fxtwitter.com')
+        const response = await fetch(`${base}/i/status/${tweetId}`, {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; AvttrStudioBot/1.0)',
+            'User-Agent': 'Mozilla/5.0 (compatible; rj-terabox/1.0)',
             'Accept': 'application/json',
           },
           signal: AbortSignal.timeout(5000),
@@ -90,7 +92,8 @@ export const twitterScraper: PlatformScraper = {
     // 2. Secondary Fallback: vxTwitter API
     if (tweetId) {
       try {
-        const response = await fetch(`https://api.vxtwitter.com/Twitter/status/${tweetId}`, {
+        const base = serviceBase('VXTWITTER_API_URL', 'https://api.vxtwitter.com')
+        const response = await fetch(`${base}/Twitter/status/${tweetId}`, {
           signal: AbortSignal.timeout(4000),
         })
         if (response.ok) {

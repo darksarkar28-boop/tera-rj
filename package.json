@@ -1,13 +1,25 @@
 {
-  "name": "avttr-studio",
+  "name": "rj-terabox",
   "private": true,
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
+  "packageManager": "pnpm@11.25.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pujahalder34675-creator/rj-terabox.git"
+  },
+  "homepage": "https://github.com/pujahalder34675-creator/rj-terabox#readme",
+  "bugs": {
+    "url": "https://github.com/pujahalder34675-creator/rj-terabox/issues"
+  },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev --host",
     "generate": "nuxt generate",
-    "preview": "nuxt preview --host"
+    "preview": "nuxt preview --host",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "nuxt prepare && vue-tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
@@ -45,8 +57,12 @@
     "@types/node": "^22.13.5",
     "@types/prismjs": "^1.26.6",
     "@types/qrcode": "^1.5.5",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
+    "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.3.11"
   }
 }

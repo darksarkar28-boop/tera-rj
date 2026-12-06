@@ -24,7 +24,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 useHead({
-  title: 'Doc to Markdown — PDF & Image to Markdown Studio | Avttr Studio',
+  title: 'Doc to Markdown — PDF & Image to Markdown Studio | rj-terabox',
   meta: [
     {
       name: 'description',

@@ -23,7 +23,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Avttr Studio — All-in-One Productivity Hub & Media Downloader',
+      title: 'rj-terabox — All-in-One Productivity Hub & Media Downloader',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -33,24 +33,19 @@ export default defineNuxtConfig({
         },
         // Open Graph / Facebook / Discord / WhatsApp
         { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'Avttr Studio' },
-        { property: 'og:url', content: 'https://studio.avttr.my.id/' },
-        { property: 'og:title', content: 'Avttr Studio — All-in-One Productivity Hub & Media Downloader' },
+        { property: 'og:site_name', content: 'rj-terabox' },
+        { property: 'og:title', content: 'rj-terabox — All-in-One Productivity Hub & Media Downloader' },
         { property: 'og:description', content: 'High-performance, ad-free personal web suite and multi-downloader for TikTok, Instagram, YouTube, Spotify, with AI background remover, QR code generator, and 80+ fonts.' },
-        { property: 'og:image', content: 'https://studio.avttr.my.id/og-image.jpg' },
-        { property: 'og:image:secure_url', content: 'https://studio.avttr.my.id/og-image.jpg' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { property: 'og:image:type', content: 'image/jpeg' },
-        { property: 'og:image:alt', content: 'Avttr Studio — All-in-One Productivity Hub & Media Downloader' },
+        { property: 'og:image:alt', content: 'rj-terabox — All-in-One Productivity Hub & Media Downloader' },
         // Twitter Cards
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'Avttr Studio — All-in-One Productivity Hub & Media Downloader' },
+        { name: 'twitter:title', content: 'rj-terabox — All-in-One Productivity Hub & Media Downloader' },
         { name: 'twitter:description', content: 'High-performance, ad-free personal web suite and multi-downloader for TikTok, Instagram, YouTube, Spotify, with AI background remover, QR code generator, and 80+ fonts.' },
-        { name: 'twitter:image', content: 'https://studio.avttr.my.id/og-image.jpg' },
       ],
       link: [
-        { rel: 'image_src', href: 'https://studio.avttr.my.id/og-image.jpg' },
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },
         { rel: 'shortcut icon', href: '/favicon.ico' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
@@ -86,5 +81,8 @@ export default defineNuxtConfig({
     removeBgApiKey: process.env.REMOVE_BG_API_KEY || '',
     groqApiKey: process.env.GROQ_API_KEY || '',
     groqApiKeyBackup: process.env.GROQ_API_KEY_BACKUP || '',
+    public: {
+      siteUrl: '',
+    },
   },
 })

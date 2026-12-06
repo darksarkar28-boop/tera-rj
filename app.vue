@@ -8,6 +8,21 @@ import { useSearch } from '~/composables/useSearch'
 import { useSidebar } from '~/composables/useSidebar'
 import { useSettings } from '~/composables/useSettings'
 
+const configuredSiteUrl = useRuntimeConfig().public.siteUrl.trim()
+const siteUrl = /^https?:\/\//i.test(configuredSiteUrl) && URL.canParse(configuredSiteUrl)
+  ? new URL(configuredSiteUrl)
+  : useRequestURL()
+const socialImage = new URL('/og-image.jpg', siteUrl).href
+
+useHead({
+  meta: [
+    { property: 'og:url', content: new URL('/', siteUrl).href },
+    { property: 'og:image', content: socialImage },
+    { name: 'twitter:image', content: socialImage },
+  ],
+  link: [{ rel: 'image_src', href: socialImage }],
+})
+
 const LazyCommandPalette = defineAsyncComponent(() => import('~/components/layout/CommandPalette.vue'))
 const LazyHistoryDrawer = defineAsyncComponent(() => import('~/components/dashboard/HistoryDrawer.vue'))
 const LazySettingsModal = defineAsyncComponent(() => import('~/components/layout/SettingsModal.vue'))

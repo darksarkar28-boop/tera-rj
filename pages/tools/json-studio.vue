@@ -56,7 +56,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 useHead({
-  title: 'JSON Studio — Type Generator & Graph Visualizer — Avttr Studio',
+  title: 'JSON Studio — Type Generator & Graph Visualizer — rj-terabox',
   meta: [
     {
       name: 'description',
@@ -69,13 +69,13 @@ useHead({
 const SAMPLES = {
   user: {
     id: 1042,
-    username: 'avttr_dev',
-    email: 'avttr@studio.internal',
+    username: 'rj-terabox-dev',
+    email: 'rj-terabox@example.com',
     is_active: true,
     created_at: '2026-11-11T20:00:00Z',
     roles: ['admin', 'maintainer'],
     profile: {
-      display_name: 'Avttr Studio',
+      display_name: 'rj-terabox',
       avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
       bio: 'Fullstack developer & creative designer.',
       location: {
@@ -113,15 +113,15 @@ const SAMPLES = {
     }
   },
   github: {
-    name: 'avttr-studio',
-    full_name: 'avttr/avttr-studio',
+    name: 'rj-terabox',
+    full_name: 'pujahalder34675-creator/rj-terabox',
     private: false,
     stars_count: 3820,
     forks_count: 421,
     license: { key: 'mit', name: 'MIT License', spdx_id: 'MIT' },
     topics: ['nuxt3', 'vue3', 'typescript', 'tailwind-v4', 'devtools'],
     author: {
-      login: 'avttr',
+      login: 'pujahalder34675-creator',
       id: 1984201,
       type: 'User',
       site_admin: false

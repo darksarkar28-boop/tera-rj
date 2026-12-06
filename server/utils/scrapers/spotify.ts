@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { ScraperResult, PlatformScraper, MediaItem } from '../types'
 import { resolveCobalt } from './cobaltFallback'
+import { apiskuUrl } from '../serviceEndpoints'
 
 export const spotifyScraper: PlatformScraper = {
   name: 'spotify',
@@ -88,7 +89,7 @@ export const spotifyScraper: PlatformScraper = {
       try {
         if (trackTitle) {
           const searchQuery = `${trackArtist} - ${trackTitle} Audio`
-          const ytRes = await fetch('https://api.siputzx.my.id/api/d/savefrom', {
+          const ytRes = await fetch(apiskuUrl('savefrom'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

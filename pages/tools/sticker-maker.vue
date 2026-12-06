@@ -36,7 +36,7 @@ import UrlOmnibar from '~/components/ui/UrlOmnibar.vue'
 import { createWhatsAppStickerBlob, type WhatsAppStickerMetadata } from '~/utils/whatsappSticker'
 
 useHead({
-  title: 'Sticker Studio — WhatsApp & Telegram Sticker Maker | Avttr Studio',
+  title: 'Sticker Studio — WhatsApp & Telegram Sticker Maker | rj-terabox',
   meta: [
     {
       name: 'description',
@@ -90,8 +90,8 @@ const showSafeMargin = ref<boolean>(true)
 const previewMode = ref<'wa-dark' | 'wa-light' | 'telegram' | 'transparent'>('wa-dark')
 
 // WhatsApp Metadata State
-const packName = ref<string>('Avttr Pack')
-const authorName = ref<string>('Avttr Studio')
+const packName = ref<string>('rj-terabox Pack')
+const authorName = ref<string>('rj-terabox')
 const emojiTags = ref<string>('🔥, 😎')
 
 // Target Format
@@ -502,8 +502,8 @@ const downloadSticker = async () => {
 
   isDownloading.value = true
   try {
-    const rawPack = packName.value.trim() || 'Avttr Pack'
-    const rawAuthor = authorName.value.trim() || 'Avttr Studio'
+    const rawPack = packName.value.trim() || 'rj-terabox Pack'
+    const rawAuthor = authorName.value.trim() || 'rj-terabox'
     const emojis = emojiTags.value
       .split(',')
       .map((e) => e.trim())
@@ -1143,7 +1143,7 @@ onUnmounted(() => {
               <label class="text-xs text-[var(--text-secondary)] block mb-1">Pack Name</label>
               <Input
                 v-model="packName"
-                placeholder="Avttr Pack"
+                placeholder="rj-terabox Pack"
                 class="text-xs"
               />
             </div>
@@ -1151,7 +1151,7 @@ onUnmounted(() => {
               <label class="text-xs text-[var(--text-secondary)] block mb-1">Author / Publisher</label>
               <Input
                 v-model="authorName"
-                placeholder="Avttr Studio"
+                placeholder="rj-terabox"
                 class="text-xs"
               />
             </div>

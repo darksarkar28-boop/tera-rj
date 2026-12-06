@@ -431,7 +431,7 @@ const downloadZip = async () => {
   const url = URL.createObjectURL(content)
   const link = document.createElement('a')
   link.href = url
-  link.download = `avttr_converted_images_${Date.now()}.zip`
+  link.download = `rj-terabox_converted_images_${Date.now()}.zip`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

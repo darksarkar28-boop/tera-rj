@@ -60,7 +60,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 useHead({
-  title: 'Video Resizer & Trimmer — Avttr Studio',
+  title: 'Video Resizer & Trimmer — rj-terabox',
   meta: [
     {
       name: 'description',
@@ -1128,7 +1128,7 @@ async function downloadBatchZip() {
     const blob = await zip.generateAsync({ type: 'blob' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `avttr_batch_compressed_${Date.now()}.zip`
+    a.download = `rj-terabox_batch_compressed_${Date.now()}.zip`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)

@@ -1,7 +1,7 @@
-# AGENTS.md — Development Guidelines for Avttr Studio
+# AGENTS.md — Development Guidelines for rj-terabox
 
 ## 1. Project Overview & Architecture
-* **Project Name:** Avttr Studio
+* **Project Name:** rj-terabox
 * **Tech Stack:**
   * **Framework:** Nuxt 3 (Fullstack Vue 3 + Nitro Server Engine) — *Unified Single Repository*
   * **Language:** TypeScript

@@ -1,4 +1,5 @@
 import type { ScraperResult, MediaItem, PlatformType } from '~/types'
+import { serviceInstances } from '../serviceEndpoints'
 
 const COBALT_INSTANCES = [
   'https://api.cobalt.tools',
@@ -16,7 +17,7 @@ const COBALT_INSTANCES = [
 ]
 
 export async function resolveCobalt(url: string, platform: PlatformType = 'other'): Promise<ScraperResult> {
-  for (const instance of COBALT_INSTANCES) {
+  for (const instance of serviceInstances('COBALT_API_URL', COBALT_INSTANCES)) {
     try {
       const response = await fetch(`${instance}/`, {
         method: 'POST',
@@ -39,7 +40,7 @@ export async function resolveCobalt(url: string, platform: PlatformType = 'other
       const data = await response.json()
       const medias: MediaItem[] = []
 
-      if (data.status === 'stream' || data.status === 'redirect') {
+      if (['tunnel', 'stream', 'redirect'].includes(data.status) && data.url) {
         medias.push({
           type: 'video',
           url: data.url,

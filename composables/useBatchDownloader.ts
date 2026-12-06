@@ -189,7 +189,7 @@ export function useBatchDownloader() {
       }
     })
 
-    const zipFilename = `avttr_batch_${new Date().toISOString().slice(0, 10)}.zip`
+    const zipFilename = `rj-terabox_batch_${new Date().toISOString().slice(0, 10)}.zip`
     await downloadAsZip(mediaToZip, zipFilename)
   }
 

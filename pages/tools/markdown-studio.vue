@@ -54,7 +54,7 @@ const toast = useToast()
 const { t } = useI18n()
 
 useHead({
-  title: 'Markdown Studio — Live Typography Styler & Exporter | Avttr Studio',
+  title: 'Markdown Studio — Live Typography Styler & Exporter | rj-terabox',
   meta: [
     {
       name: 'description',

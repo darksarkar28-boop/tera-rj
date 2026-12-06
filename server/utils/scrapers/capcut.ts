@@ -1,5 +1,6 @@
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
 import { resolveCobalt } from './cobaltFallback'
+import { apiskuUrl } from '../serviceEndpoints'
 
 export const capcutScraper: PlatformScraper = {
   name: 'capcut',
@@ -8,7 +9,7 @@ export const capcutScraper: PlatformScraper = {
   async resolve(url: string): Promise<ScraperResult> {
     try {
       // Primary: siputzx CapCut API
-      const res = await fetch('https://api.siputzx.my.id/api/d/capcut', {
+      const res = await fetch(apiskuUrl('capcut'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),

@@ -92,7 +92,7 @@ const handleResetPreferences = () => {
         </button>
 
         <div class="hidden sm:block mt-auto pt-4 border-t border-zinc-200 dark:border-[#26262A] px-2 text-[11px] text-zinc-400 dark:text-neutral-500 font-mono">
-          <span>Avttr Studio</span>
+          <span>rj-terabox</span>
         </div>
       </nav>
 
@@ -318,10 +318,10 @@ const handleResetPreferences = () => {
           </div>
 
           <div class="flex items-center gap-3.5 p-4 rounded-xl border border-zinc-200 dark:border-[#26262A] bg-zinc-50/70 dark:bg-[#1B1B1E]">
-            <img src="/mio.png" alt="Avttr Studio" class="w-12 h-12 rounded-xl object-cover border border-zinc-200 dark:border-[#28282D]" />
+            <img src="/mio.png" alt="rj-terabox" class="w-12 h-12 rounded-xl object-cover border border-zinc-200 dark:border-[#28282D]" />
             <div>
               <div class="font-bold text-sm text-zinc-900 dark:text-white">
-                <span>Avttr Studio</span>
+                <span>rj-terabox</span>
               </div>
               <p class="text-xs text-zinc-500 dark:text-neutral-400 mt-0.5">
                 {{ locale === 'id' ? 'Personal Web Workspace untuk Media, Desain & Developer Utility.' : 'Minimalist Media Utility & Developer Tools Studio.' }}
@@ -474,13 +474,13 @@ const handleResetPreferences = () => {
           <div class="p-3.5 rounded-xl border border-zinc-200 dark:border-[#26262A] bg-zinc-50/70 dark:bg-[#1B1B1E] text-xs text-zinc-500 dark:text-neutral-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span>PolyForm Noncommercial 1.0.0 (Anti-AI)</span>
             <a
-              href="https://github.com/BranProHengker/avttr-studio"
+              href="https://github.com/pujahalder34675-creator/rj-terabox"
               target="_blank"
               rel="noopener noreferrer"
               class="flex items-center gap-1 font-medium text-zinc-900 dark:text-white hover:underline"
             >
               <Github class="w-3.5 h-3.5" />
-              <span>BranProHengker/avttr-studio</span>
+              <span>pujahalder34675-creator/rj-terabox</span>
               <ExternalLink class="w-3 h-3" />
             </a>
           </div>
@@ -513,7 +513,7 @@ const handleResetPreferences = () => {
 
             <div class="pt-2 flex flex-col sm:flex-row gap-2">
               <a
-                href="https://github.com/BranProHengker/avttr-studio/issues/new"
+                href="https://github.com/pujahalder34675-creator/rj-terabox/issues/new"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold shadow-xs transition-all cursor-pointer"

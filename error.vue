@@ -12,9 +12,9 @@ interface Props {
 const props = defineProps<Props>()
 
 useHead({
-  title: '404 — Seems Like You Are Lost | Avttr Studio',
+  title: '404 — Seems Like You Are Lost | rj-terabox',
   meta: [
-    { name: 'description', content: 'Halaman yang Anda cari tidak dapat ditemukan di Avttr Studio.' },
+    { name: 'description', content: 'Halaman yang Anda cari tidak dapat ditemukan di rj-terabox.' },
   ],
 })
 
@@ -117,10 +117,10 @@ onUnmounted(() => {
         >
           <img
             src="/favicon.png"
-            alt="Avttr Studio"
+            alt="rj-terabox"
             class="w-6 h-6 rounded-md shadow-xs"
           >
-          <span class="font-semibold text-sm tracking-tight text-white">Avttr Studio</span>
+          <span class="font-semibold text-sm tracking-tight text-white">rj-terabox</span>
         </button>
       </header>
 

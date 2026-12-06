@@ -50,7 +50,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 useHead({
-  title: 'LRC Synced Lyrics Studio — Japanese Romaji Karaoke Generator | Avttr Studio',
+  title: 'LRC Synced Lyrics Studio — Japanese Romaji Karaoke Generator | rj-terabox',
   meta: [
     {
       name: 'description',
@@ -164,7 +164,7 @@ const activeLineIndex = computed(() => {
   return activeIdx
 })
 
-// Prepend or format [ti:...], [ar:...], [by:Avttr] watermark header
+// Prepend or format [ti:...], [ar:...], [by:rj-terabox] watermark header
 const formatLrcWithWatermark = (rawLrc: string): string => {
   if (!rawLrc || !rawLrc.trim()) return ''
 
@@ -183,7 +183,7 @@ const formatLrcWithWatermark = (rawLrc: string): string => {
     } else if (/^\[ar:\s*(.*?)\s*\]$/i.test(trimmed)) {
       foundAr = trimmed.match(/^\[ar:\s*(.*?)\s*\]$/i)?.[1]?.trim() || ''
     } else if (/^\[by:.*\]$/i.test(trimmed)) {
-      // replace existing watermark with Avttr
+      // replace existing watermark with rj-terabox
     } else {
       contentLines.push(line)
     }
@@ -195,7 +195,7 @@ const formatLrcWithWatermark = (rawLrc: string): string => {
   const headerTags: string[] = []
   if (finalTi) headerTags.push(`[ti:${finalTi}]`)
   if (finalAr) headerTags.push(`[ar:${finalAr}]`)
-  headerTags.push(`[by:Avttr]`)
+  headerTags.push(`[by:rj-terabox]`)
 
   // Trim leading whitespace lines from content
   while (contentLines.length > 0 && !contentLines[0].trim()) {
@@ -205,7 +205,7 @@ const formatLrcWithWatermark = (rawLrc: string): string => {
   return `${headerTags.join('\n')}\n\n${contentLines.join('\n')}`
 }
 
-// Computed final export text with guaranteed [by:Avttr] watermark
+// Computed final export text with guaranteed [by:rj-terabox] watermark
 const finalLrcOutput = computed(() => {
   let content = ''
   if (activeView.value === 'raw' && rawEditedLrc.value) {

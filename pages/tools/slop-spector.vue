@@ -30,7 +30,7 @@ const { locale } = useI18n()
 const { copy } = useClipboard()
 
 useHead({
-  title: 'SlopSpector — AI Web Slop Inspector & Roaster | Avttr Studio',
+  title: 'SlopSpector — AI Web Slop Inspector & Roaster | rj-terabox',
   meta: [
     {
       name: 'description',
@@ -601,6 +601,7 @@ const analyzeImagePixels = (imgSrc: string, filename: string) => {
 const copyRoastResult = () => {
   if (!inspection.value) return
   const isIndo = locale.value === 'id'
+  const toolUrl = new URL('/tools/slop-spector', window.location.origin).href
   const text = `${isIndo ? 'Audit SlopSpector untuk' : 'SlopSpector Audit for'} ${inspection.value.host}:
 ${isIndo ? 'Skor Slop' : 'Slop Score'}: ${inspection.value.score}% (${roastData.value?.verdict || inspection.value.verdictLabel})
 
@@ -610,7 +611,7 @@ ${formattedRoasts.value.map((r, i) => `${i + 1}. ${r.line}`).join('\n')}
 ${isIndo ? 'Rekomendasi Utama' : 'Key Recommendation'}:
 ${roastData.value?.fix || (isIndo ? 'Pertahankan kode bersih dan hindari copy klise generator.' : 'Maintain authentic copy and avoid default generator templates.')}
 
-${isIndo ? 'Periksa website Anda di Avttr Studio' : 'Inspect your site at Avttr Studio'}: https://studio.avttr.my.id/tools/slop-spector`
+${isIndo ? 'Periksa website Anda di rj-terabox' : 'Inspect your site at rj-terabox'}: ${toolUrl}`
 
   copy(text, isIndo ? 'Hasil Roasting' : 'Roast Result')
 }

@@ -72,7 +72,7 @@ onMounted(() => {
 
       <!-- GitHub Repository Link (Unboxed minimal icon) -->
       <a
-        href="https://github.com/BranProHengker/avttr-studio"
+        href="https://github.com/pujahalder34675-creator/rj-terabox"
         target="_blank"
         rel="noopener noreferrer"
         class="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] rounded-lg transition-colors cursor-pointer"

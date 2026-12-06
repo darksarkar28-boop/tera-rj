@@ -266,12 +266,12 @@ const activeRadialData = computed(() => {
           <NuxtLink
             to="/"
             class="w-8 h-8 rounded-lg overflow-hidden bg-zinc-100 dark:bg-[#212121] border border-zinc-200 dark:border-[#2E2E2E] flex items-center justify-center shrink-0 shadow-xs hover:border-zinc-300 dark:hover:border-white/30 transition-colors"
-            title="Avttr Studio"
+            title="rj-terabox"
             @mouseenter="closeRadialMenu"
           >
             <img
               src="/mio.png"
-              alt="Avttr Studio Logo"
+              alt="rj-terabox Logo"
               class="w-full h-full object-cover"
             />
           </NuxtLink>
@@ -467,7 +467,7 @@ const activeRadialData = computed(() => {
           <!-- 7. GitHub Link -->
           <div class="relative group">
             <a
-              href="https://github.com/BranProHengker/avttr-studio"
+              href="https://github.com/pujahalder34675-creator/rj-terabox"
               target="_blank"
               rel="noopener noreferrer"
               class="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] transition-all cursor-pointer"
@@ -499,7 +499,7 @@ const activeRadialData = computed(() => {
           <div class="w-8 h-8 rounded-lg overflow-hidden bg-zinc-100 dark:bg-[#212121] border border-zinc-200 dark:border-[#2E2E2E] flex items-center justify-center shrink-0 shadow-xs hover:border-zinc-300 dark:hover:border-white/30 transition-colors">
             <img
               src="/mio.png"
-              alt="Avttr Studio Logo"
+              alt="rj-terabox Logo"
               class="w-full h-full object-cover"
             />
           </div>
@@ -510,7 +510,7 @@ const activeRadialData = computed(() => {
 
         <!-- Right GitHub Repository Button -->
         <a
-          href="https://github.com/BranProHengker/avttr-studio"
+          href="https://github.com/pujahalder34675-creator/rj-terabox"
           target="_blank"
           rel="noopener noreferrer"
           class="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] rounded-lg transition-colors cursor-pointer shrink-0"

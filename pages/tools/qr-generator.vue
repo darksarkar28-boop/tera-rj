@@ -67,7 +67,7 @@ const smsMessage = ref('')
 const qrPayload = computed(() => {
   switch (activeType.value) {
     case 'url':
-      return urlText.value || 'https://github.com/BranProHengker/avttr-studio'
+      return urlText.value || 'https://github.com/pujahalder34675-creator/rj-terabox'
     case 'email':
       if (!emailTo.value) return 'mailto:hello@example.com'
       return `mailto:${emailTo.value}?subject=${encodeURIComponent(emailSubject.value)}&body=${encodeURIComponent(emailBody.value)}`
@@ -76,7 +76,7 @@ const qrPayload = computed(() => {
     case 'sms':
       return smsNumber.value ? `sms:${smsNumber.value}?body=${encodeURIComponent(smsMessage.value)}` : 'sms:+6281234567890'
     default:
-      return urlText.value || 'https://github.com/BranProHengker/avttr-studio'
+      return urlText.value || 'https://github.com/pujahalder34675-creator/rj-terabox'
   }
 })
 

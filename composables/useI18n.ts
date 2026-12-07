@@ -260,7 +260,7 @@ const translations: Record<Locale, Translations> = {
       },
       terabox: {
         title: 'TeraBox Downloader',
-        description: 'Fast direct download links for TeraBox cloud files and shared videos.',
+        description: 'Play shared TeraBox videos and download files from a share link.',
       },
       'video-to-gif': {
         title: 'Video to GIF',
@@ -526,7 +526,7 @@ const translations: Record<Locale, Translations> = {
       },
       terabox: {
         title: 'TeraBox Downloader',
-        description: 'Link download langsung cepat untuk file cloud dan video TeraBox.',
+        description: 'Putar video TeraBox dan unduh berkas dari tautan berbagi.',
       },
       'video-to-gif': {
         title: 'Video to GIF',

@@ -43,7 +43,7 @@ All downloaders use a unified dashboard omnibar with auto-detection and a stream
 - **SoundCloud Downloader**: download songs, DJ mixes, podcasts, and original artwork.
 - **Facebook Downloader**: download public videos and Facebook Reels in HD/SD quality.
 - **CapCut Downloader**: download clean template videos without app watermarks or overlays.
-- **TeraBox Downloader**: generate direct download links for shared cloud files and videos.
+- **TeraBox Downloader**: paste a share link to play HLS video and download the files. Compatible transport streams download in five parallel requests with progress.
 
 ### 2. Images and visual assets
 
@@ -212,22 +212,33 @@ pnpm test
 node --env-file-if-exists=.env .output/server/index.mjs
 ```
 
+### Docker deployment
+
+```
+docker build -t rj-terabox .
+docker run --rm --name rj-terabox -p 3000:3000 --env-file .env rj-terabox
+```
+
+Copy `.env.example` to `.env` if needed. On a container host, use the root Dockerfile, route traffic to port 3000, and set credentials in the host's environment settings. The image contains FFmpeg and the bundled yt-dlp executable.
+
+Open `/d/terabox` and paste a TeraBox share URL. The resolver tries configured sessions, then the HNN worker, then apisku. Set `TERABOX_COOKIE` to comma-separated TeraBox sessions you control. Leave it blank to use the public-share providers. `HNN_WORKER_API_URL` and `APISKU_API_URL` can point to compatible instances you operate. The public providers need network access and can change availability. Password-protected links are unsupported. The browser can combine compatible HLS transport streams up to 512 MiB. Use the direct download when available for encrypted or other incompatible streams.
+
 ### Optional services and configuration
 
 The app uses its existing public endpoints when a service variable is blank. Set a variable to the HTTP base URL of your own instance to use it for that provider. Each service runs separately from Nuxt. See its upstream documentation for its database, service credentials, and startup commands.
 
-| Variable | Source snapshot | Base URL |
+| Variable | Service | Base URL |
 |---|---|---|
-| `COBALT_API_URL` | [Cobalt](vendor/cobalt/) | API root for the Cobalt POST endpoint |
-| `INVIDIOUS_API_URL` | [Invidious](vendor/invidious/) | Instance root before `/api/v1` |
-| `FXTWITTER_API_URL` | [FxEmbed](vendor/FxEmbed/) | API realm, for example `http://127.0.0.1:8787/api` for the local worker |
-| `VXTWITTER_API_URL` | [BetterTwitFix](vendor/BetterTwitFix/) | API hostname before `/Twitter/status` |
-| `APISKU_API_URL` | [apisku](vendor/apisku/) | Instance root before `/api/d` |
-| `TRACE_MOE_API_URL` | [trace.moe API](vendor/trace.moe-api/) | Instance root before `/me` and `/search` |
-| `LRCLIB_API_URL` | [LRCLIB](vendor/lrclib/) | Instance root before `/api/search` |
-| `JINA_READER_API_URL` | [Jina Reader](vendor/reader/) | Reader prefix before the target URL |
+| `COBALT_API_URL` | [Cobalt](https://github.com/imputnet/cobalt) | API root for the Cobalt POST endpoint |
+| `INVIDIOUS_API_URL` | [Invidious](https://github.com/iv-org/invidious) | Instance root before `/api/v1` |
+| `FXTWITTER_API_URL` | [FxEmbed](https://github.com/FxEmbed/FxEmbed) | API realm, for example `http://127.0.0.1:8787/api` for the local worker |
+| `VXTWITTER_API_URL` | [BetterTwitFix](https://github.com/dylanpdx/BetterTwitFix) | API hostname before `/Twitter/status` |
+| `APISKU_API_URL` | [apisku](https://github.com/siputzx/apisku) | Instance root before `/api/d` |
+| `TRACE_MOE_API_URL` | [trace.moe API](https://github.com/soruly/trace.moe-api) | Instance root before `/me` and `/search` |
+| `LRCLIB_API_URL` | [LRCLIB](https://github.com/tranxuanthang/lrclib) | Instance root before `/api/search` |
+| `JINA_READER_API_URL` | [Jina Reader](https://github.com/jina-ai/reader) | Reader prefix before the target URL |
 
-Each service can install its dependencies in its own build directory using the package manager and lockfile shipped with that service. [Vendored revisions](vendor/MANIFEST.md)
+Each service runs independently and can be installed from its upstream repository. [Previously bundled revisions](https://github.com/pujahalder34675-creator/rj-terabox/blob/b12130ba42eef56e8536035edfa8563094b6afe2/vendor/MANIFEST.md)
 
 Set `NUXT_PUBLIC_SITE_URL` to the public origin for social previews. The default uses the request origin. The blank credentials in [.env.example](.env.example) apply to optional features. `REMOVE_BG_API_KEY` enables background removal. `GROQ_API_KEY` and `GROQ_API_KEY_BACKUP` support AI design and SlopSpector features. `GEMINI_API_KEY` and `GEMINI_API_KEY_BACKUP` support document conversion, lyric transliteration, and the SlopSpector fallback. `TERABOX_COOKIE` supplies a TeraBox session for authenticated downloads. `COOKIE_JSON` and `NDUS_COOKIE` remain aliases.
 
@@ -285,7 +296,7 @@ Semua downloader menggunakan input omnibar terpadu di dashboard dengan auto-dete
 - **SoundCloud Downloader**: unduh lagu, podcast, DJ set, dan artwork asli.
 - **Facebook Downloader**: unduh video publik dan Facebook Reels dalam kualitas HD/SD.
 - **CapCut Downloader**: unduh video template bersih tanpa watermark atau overlay aplikasi.
-- **TeraBox Downloader**: generate tautan unduhan langsung untuk berkas cloud dan video yang dibagikan.
+- **TeraBox Downloader**: tempel tautan berbagi untuk memutar video HLS dan mengunduh berkas. Stream yang kompatibel diunduh dalam lima permintaan paralel dengan indikator progres.
 
 ### 2. Gambar dan aset visual
 

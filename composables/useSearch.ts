@@ -103,7 +103,7 @@ export const ALL_CATEGORIES: ToolCategory[] = [
       {
         id: 'terabox',
         title: 'TeraBox Downloader',
-        description: 'Fast direct download links for TeraBox cloud files and shared videos.',
+        description: 'Play shared TeraBox videos and download files from a share link.',
         category: 'downloader',
         icon: 'terabox',
         route: '/d/terabox',

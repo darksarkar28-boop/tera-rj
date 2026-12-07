@@ -1,4 +1,5 @@
 import type { PlatformScraper, ScraperResult, MediaItem } from '~/types'
+import { isTrustedTeraboxShareUrl } from '~/utils/teraboxShare'
 
 function detectMediaType(fileName: string, typeHint?: string): 'video' | 'audio' | 'image' | 'file' {
   const ext = fileName.split('.').pop()?.toLowerCase() || ''
@@ -72,9 +73,7 @@ function normalizeFileItem(raw: any, shareId?: number | string, uk?: number | st
 
 export const teraboxScraper: PlatformScraper = {
   name: 'terabox',
-  supports: (url: string) => {
-    return /terabox\.com|terabox\.app|terasharelink\.com|teraboxlink\.com|1024tera\.com|freeterabox\.com|mirrobox\.com|nephobox\.com|4funbox\.com|terabox\.fun|tibibox\.com/i.test(url)
-  },
+  supports: isTrustedTeraboxShareUrl,
 
   async resolve(url: string): Promise<ScraperResult> {
     const { surlParam, shortUrl } = extractSurl(url)

@@ -24,6 +24,9 @@ interface Props {
   id?: string
   autoFocus?: boolean
   autoSubmitOnSelect?: boolean
+  autoSubmitOnPaste?: boolean
+  inputLabel?: string
+  rememberHistory?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -37,6 +40,8 @@ const props = withDefaults(defineProps<Props>(), {
   id: 'omnibar-url-input',
   autoFocus: false,
   autoSubmitOnSelect: true,
+  autoSubmitOnPaste: false,
+  rememberHistory: true,
 })
 
 const emit = defineEmits<{
@@ -66,6 +71,7 @@ onClickOutside(omnibarWrapperRef, () => {
 })
 
 const filteredHistory = computed(() => {
+  if (!props.rememberHistory) return []
   const list = Array.isArray(urlHistoryList.value) ? urlHistoryList.value : []
   if (!props.modelValue?.trim()) return list
   const query = props.modelValue.toLowerCase().trim()
@@ -121,6 +127,10 @@ const handlePaste = async () => {
       const trimmed = text.trim()
       emit('update:modelValue', trimmed)
       emit('paste', trimmed)
+      if (props.autoSubmitOnPaste) {
+        triggerSubmit(trimmed)
+        return
+      }
       toast.success(
         locale.value === 'id' ? 'Link Ditempel' : 'Link Pasted',
         trimmed
@@ -132,6 +142,15 @@ const handlePaste = async () => {
       locale.value === 'id' ? 'Izin clipboard ditolak browser' : 'Clipboard permission denied'
     )
   }
+}
+
+const handleNativePaste = (event: ClipboardEvent) => {
+  if (!props.autoSubmitOnPaste || props.disabled || props.loading) return
+  const text = event.clipboardData?.getData('text').trim()
+  if (!text || !/^https?:\/\//i.test(text)) return
+  event.preventDefault()
+  emit('update:modelValue', text)
+  triggerSubmit(text)
 }
 
 const handleClear = () => {
@@ -154,7 +173,7 @@ const triggerSubmit = (overrideVal?: string) => {
   if (!val || props.disabled || props.loading) return
   isHistoryOpen.value = false
   selectedIndex.value = -1
-  addUrlHistory(val)
+  if (props.rememberHistory) addUrlHistory(val)
   emit('submit', val)
 }
 
@@ -186,10 +205,12 @@ defineExpose({
             :type="type"
             autocomplete="off"
             :placeholder="placeholder"
+            :aria-label="inputLabel"
             :autofocus="autoFocus"
             class="w-full h-12 pl-10 pr-20 bg-white dark:bg-[#171717] hover:bg-zinc-50 dark:hover:bg-[#1a1a1c] border border-zinc-200 dark:border-[#2E2E2E] focus:border-zinc-400 dark:focus:border-white/40 text-[var(--text-primary)] placeholder-[var(--text-tertiary)] rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-white/10 disabled:opacity-50 shadow-xs font-mono"
             :disabled="disabled || loading"
             @input="handleInput"
+            @paste="handleNativePaste"
             @focus="isHistoryOpen = true"
             @click="isHistoryOpen = true"
             @keydown="handleKeydown"

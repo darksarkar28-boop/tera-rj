@@ -1,4 +1,5 @@
 import type { PlatformType } from '~/types'
+import { isTrustedTeraboxShareUrl } from '~/utils/teraboxShare'
 
 const TRACKING_PARAMS = [
   'utm_source',
@@ -49,6 +50,7 @@ export async function unshortenUrl(url: string): Promise<string> {
 }
 
 export function detectPlatform(url: string): PlatformType {
+  if (isTrustedTeraboxShareUrl(url)) return 'terabox'
   const lower = url.toLowerCase()
   if (/tiktok\.com/i.test(lower)) return 'tiktok'
   if (/instagram\.com/i.test(lower)) return 'instagram'
@@ -60,6 +62,5 @@ export function detectPlatform(url: string): PlatformType {
   if (/soundcloud\.com/i.test(lower)) return 'soundcloud'
   if (/pinterest\.com|pin\.it/i.test(lower)) return 'pinterest'
   if (/threads\.net/i.test(lower)) return 'threads'
-  if (/terabox\.com|terabox\.app|terasharelink\.com|teraboxlink\.com|1024tera\.com|freeterabox\.com|mirrobox\.com|nephobox\.com|4funbox\.com|terabox\.fun|tibibox\.com/i.test(lower)) return 'terabox'
   return 'other'
 }

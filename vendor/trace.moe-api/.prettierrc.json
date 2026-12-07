@@ -1,5 +1,0 @@
-{
-  "plugins": ["prettier-plugin-sql", "prettier-plugin-embed"],
-  "language": "postgresql",
-  "printWidth": 100
-}

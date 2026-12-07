@@ -11,6 +11,7 @@ import { Flash as Zap, MultiplePages as Layers, Trash as Trash2, PasteClipboard 
 interface Props {
   modelValue: string
   loading?: boolean
+  rememberUrl?: (url: string) => boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -157,7 +158,7 @@ const submitSingle = (overrideUrl?: string) => {
   if (!url || props.loading) return
   isHistoryOpen.value = false
   selectedIndex.value = -1
-  addUrlHistory(url)
+  if (props.rememberUrl?.(url) !== false) addUrlHistory(url)
   if (overrideUrl) emit('update:modelValue', overrideUrl)
   emit('submit')
 }

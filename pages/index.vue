@@ -5,6 +5,7 @@ import { useDownloader } from '~/composables/useDownloader'
 import { useBatchDownloader } from '~/composables/useBatchDownloader'
 import { useI18n } from '~/composables/useI18n'
 import { useSearch } from '~/composables/useSearch'
+import { isTrustedTeraboxShareUrl } from '~/utils/teraboxShare'
 import HeroPasteBar from '~/components/dashboard/HeroPasteBar.vue'
 import CategorySection from '~/components/dashboard/CategorySection.vue'
 import Badge from '~/components/ui/Badge.vue'
@@ -18,6 +19,9 @@ const { addUrls, startProcessing, isModalOpen: isBatchModalOpen } = useBatchDown
 const { t } = useI18n()
 const { categories, allTools, searchQuery, openPalette } = useSearch()
 const isModalOpen = ref(false)
+const pendingTeraboxShare = usePendingTeraboxShare()
+const isTeraboxShare = (value: string) => /^https:\/\//i.test(value) && isTrustedTeraboxShareUrl(value)
+const shouldRememberUrl = (value: string) => !isTeraboxShare(value)
 
 const handleResolve = async () => {
   const raw = url.value.trim()
@@ -28,6 +32,18 @@ const handleResolve = async () => {
   const val = urlMatch ? urlMatch[1] : raw
   if (urlMatch && raw !== val) {
     url.value = val
+  }
+
+  if (isTeraboxShare(val)) {
+    pendingTeraboxShare.value = val
+    let opened = false
+    try {
+      opened = !(await router.push('/d/terabox'))
+      if (opened) url.value = ''
+    } finally {
+      if (!opened && pendingTeraboxShare.value === val) pendingTeraboxShare.value = ''
+    }
+    return
   }
 
   // Smart Search: If input is a search term rather than a direct URL, route to matching tool
@@ -85,6 +101,7 @@ const handleBatchSubmit = (urls: string[]) => {
       <HeroPasteBar
         v-model="url"
         :loading="loading"
+        :remember-url="shouldRememberUrl"
         @submit="handleResolve"
         @submit-batch="handleBatchSubmit"
       />

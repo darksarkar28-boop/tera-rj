@@ -1,5 +1,6 @@
 import type { ScraperResult, PlatformType } from '~/types'
-import { cleanUrl, unshortenUrl, detectPlatform } from '~/server/utils/sanitizer'
+import { isTrustedTeraboxShareUrl, parseTeraboxShare } from '~/utils/teraboxShare'
+import { unshortenUrl, detectPlatform } from '~/server/utils/sanitizer'
 import { getCachedResult, setCachedResult } from '~/server/utils/cache'
 import { validateSafeUrl, checkRateLimit } from '~/server/utils/security'
 import { tiktokScraper } from '~/server/utils/scrapers/tiktok'
@@ -58,7 +59,12 @@ export default defineEventHandler(async (event) => {
   }
 
   // 3. Sanitize and unshorten URL
-  const targetUrl = await unshortenUrl(rawUrl)
+  const resolved = isTrustedTeraboxShareUrl(rawUrl) ? rawUrl : await unshortenUrl(rawUrl)
+  const share = isTrustedTeraboxShareUrl(resolved) ? parseTeraboxShare(resolved) : undefined
+  if (share === null || share?.password) {
+    throw createError({ statusCode: 400, statusMessage: 'Open this link in the TeraBox player.' })
+  }
+  const targetUrl = share?.url ?? resolved
   const platform = detectPlatform(targetUrl)
 
   // 2. Check in-memory cache

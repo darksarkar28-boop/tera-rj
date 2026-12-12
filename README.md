@@ -43,7 +43,7 @@ All downloaders use a unified dashboard omnibar with auto-detection and a stream
 - **SoundCloud Downloader**: download songs, DJ mixes, podcasts, and original artwork.
 - **Facebook Downloader**: download public videos and Facebook Reels in HD/SD quality.
 - **CapCut Downloader**: download clean template videos without app watermarks or overlays.
-- **TeraBox Downloader**: paste a share link to play HLS video and download the files. Compatible transport streams download in five parallel requests with progress.
+- **[TeraBox Player & Downloader](#terabox-player)** opens public and protected shares, browses folders, plays multiple video qualities and previews images, audio and PDFs. Save originals, MP4 or a ZIP and bookmark links locally.
 
 ### 2. Images and visual assets
 
@@ -191,8 +191,8 @@ Use the Node.js version in [.node-version](.node-version) and pnpm 11.25.0. FFmp
 Create a temporary source copy for dependency installs and generated files.
 
 ```bash
-git clone https://github.com/pujahalder34675-creator/rj-terabox.git
-cd rj-terabox
+git clone https://github.com/darksarkar28-boop/tera-rj.git
+cd tera-rj
 
 app_dir="$(mktemp -d)"
 git archive HEAD -- . ':(exclude)vendor' | tar -x -C "$app_dir"
@@ -221,7 +221,58 @@ docker run --rm --name rj-terabox -p 3000:3000 --env-file .env rj-terabox
 
 Copy `.env.example` to `.env` if needed. On a container host, use the root Dockerfile, route traffic to port 3000, and set credentials in the host's environment settings. The image contains FFmpeg and the bundled yt-dlp executable.
 
-Open `/d/terabox` and paste a TeraBox share URL. The resolver tries configured sessions, then the HNN worker, then apisku. Set `TERABOX_COOKIE` to comma-separated TeraBox sessions you control. Leave it blank to use the public-share providers. `HNN_WORKER_API_URL` and `APISKU_API_URL` can point to compatible instances you operate. The public providers need network access and can change availability. Password-protected links are unsupported. The browser can combine compatible HLS transport streams up to 512 MiB. Use the direct download when available for encrypted or other incompatible streams.
+### TeraBox player
+
+Open [the local player](http://localhost:3000/d/terabox) or paste a single share into the dashboard. Only open files you have permission to access. The app accepts a code from the link or prompts for it. **Copy link** and local history keep the share identifier and remove codes, other query parameters and fragments. **Clear recent** keeps bookmarks. Unpin a bookmark before clearing it.
+
+| Setup | What to configure |
+| --- | --- |
+| Public links | No credentials are required. If configured sessions and the private Worker return no files, the server sends the public share identifier to HNN, then the clean link to apisku. Set `TERABOX_PUBLIC_PROVIDERS=false` to skip both services. If no provider returns media, the player checks the official public page. A file listed without a media URL offers **Open on TeraBox** instead of a broken download. |
+| Protected links | Set `TERABOX_COOKIE` in the server environment to a current session you control, such as `ndus=YOUR_SESSION`. Separate multiple sessions with commas. Alternatively configure the private Worker below. Restart Nuxt after changing environment variables. |
+| Private HNN | For a trusted self-hosted instance only, set `HNN_WORKER_API_URL` and `TERABOX_ALLOW_HNN_PASSWORD=true`. HNN uses a query string for the code. Disable request URL logging upstream. Default public providers never receive submitted codes. |
+
+Keep secrets out of the frontend, Git, and public logs. The player proxies media through temporary, opaque IDs valid for up to 30 minutes on one server process. Use one instance or sticky routing. Reopen the share after a restart or expiry. The server reads up to 100 files through three folder levels and limits direct listing requests to 24. Results depend on the files and download links supplied by the provider.
+
+**Playback and exports**
+
+- Switch quality during playback. When a stream fails, the player tries another quality and then the original file if available. A quality option is a request to the provider. Availability depends on the source and account.
+- Use **Download MP4** for compatible, complete MPEG-TS playlists. The browser saves a `.ts` file if an MP4 export would lose tracks or conversion fails. Use **Original file** for encrypted, separate-audio, fragmented MP4 or large streams.
+- Search by name or path, sort by name or size, then select files for a ZIP. **ZIP all originals** includes all direct files, even when a filter is active. Stream-only videos require a separate download. ZIP and HLS each have a 512 MiB input limit. Browser memory needs can be higher during packaging.
+- Images, audio and PDFs use preview links. SVGs and archives are download-only. PDF display requires a browser with a PDF viewer.
+
+**Optional private Cloudflare Worker**
+
+The [Worker](cloudflare-worker/terabox-worker.js) shares the direct resolver with Nuxt. Run the following from the repository root using Wrangler v4 and a Cloudflare account you control. The dry run only checks the bundle.
+
+```bash
+cd cloudflare-worker
+npx wrangler@4 deploy --dry-run
+npx wrangler@4 secret put TERABOX_COOKIE
+npx wrangler@4 secret put TERABOX_WORKER_TOKEN
+npx wrangler@4 deploy
+```
+
+Use a long, random token. Set `TERABOX_WORKER_URL` to the deployed HTTPS endpoint and `TERABOX_WORKER_TOKEN` to the same token in Nuxt. Leave the Nuxt `TERABOX_COOKIE` empty to use the Worker first. The Worker authenticates the server and encrypts its session ticket for media requests. A separately operated compatible endpoint must be trusted to receive share links and codes.
+
+**Validation and troubleshooting**
+
+Run the production checks in the local development section. Then install FFmpeg with ffprobe and use Chrome or Chromium with H.264 and AAC support for the browser test.
+
+```bash
+# Set CHROME_PATH to an installed Chrome executable or install Chromium
+pnpm exec playwright-core install chromium --only-shell
+pnpm test:player
+```
+
+The tests use local provider fixtures and a generated five-second clip. To verify a deployment, use a public folder and a protected link you own. Confirm the wrong code prompts again, a correct code opens the files, switching quality preserves the position, and the downloaded MP4 has sound. Check the selected ZIP and reopen a bookmark. It should prompt again for the code.
+
+| Symptom | Next check |
+| --- | --- |
+| 401 or a repeated code prompt | Check the extraction code with the owner. |
+| 503 on a protected link | Configure a server session or your private Worker and restart. |
+| 502 or no files | Check the original share, session expiry, provider availability and Worker token. |
+| 404 during playback | Reopen the share and check that media requests reach the same server instance. |
+| 429 | Wait one minute before retrying. |
 
 ### Optional services and configuration
 
@@ -240,7 +291,7 @@ The app uses its existing public endpoints when a service variable is blank. Set
 
 Each service runs independently and can be installed from its upstream repository. [Previously bundled revisions](https://github.com/pujahalder34675-creator/rj-terabox/blob/b12130ba42eef56e8536035edfa8563094b6afe2/vendor/MANIFEST.md)
 
-Set `NUXT_PUBLIC_SITE_URL` to the public origin for social previews. The default uses the request origin. The blank credentials in [.env.example](.env.example) apply to optional features. `REMOVE_BG_API_KEY` enables background removal. `GROQ_API_KEY` and `GROQ_API_KEY_BACKUP` support AI design and SlopSpector features. `GEMINI_API_KEY` and `GEMINI_API_KEY_BACKUP` support document conversion, lyric transliteration, and the SlopSpector fallback. `TERABOX_COOKIE` supplies a TeraBox session for authenticated downloads. `COOKIE_JSON` and `NDUS_COOKIE` remain aliases.
+Set `NUXT_PUBLIC_SITE_URL` to the public origin for social previews. The default uses the request origin. The blank credentials in [.env.example](.env.example) apply to optional features. `REMOVE_BG_API_KEY` enables background removal. `GROQ_API_KEY` and `GROQ_API_KEY_BACKUP` support AI design and SlopSpector features. `GEMINI_API_KEY` and `GEMINI_API_KEY_BACKUP` support document conversion, lyric transliteration, and the SlopSpector fallback. `TERABOX_COOKIE` supplies a TeraBox session for authenticated downloads. `COOKIE_JSON` and `NDUS_COOKIE` remain aliases for the legacy batch downloader only.
 
 ---
 
@@ -296,7 +347,7 @@ Semua downloader menggunakan input omnibar terpadu di dashboard dengan auto-dete
 - **SoundCloud Downloader**: unduh lagu, podcast, DJ set, dan artwork asli.
 - **Facebook Downloader**: unduh video publik dan Facebook Reels dalam kualitas HD/SD.
 - **CapCut Downloader**: unduh video template bersih tanpa watermark atau overlay aplikasi.
-- **TeraBox Downloader**: tempel tautan berbagi untuk memutar video HLS dan mengunduh berkas. Stream yang kompatibel diunduh dalam lima permintaan paralel dengan indikator progres.
+- **[Pemutar & Pengunduh TeraBox](#terabox-player)** membuka tautan publik dan terlindungi, menelusuri folder, memutar video dengan berbagai kualitas, serta menampilkan gambar, audio dan PDF. Unduh berkas asli, MP4 atau ZIP dan simpan penanda di perangkat.
 
 ### 2. Gambar dan aset visual
 
@@ -445,8 +496,8 @@ Gunakan versi Node.js di [.node-version](.node-version) dan pnpm 11.25.0. FFmpeg
 Siapkan salinan sementara untuk instalasi dependensi dan hasil build.
 
 ```bash
-git clone https://github.com/pujahalder34675-creator/rj-terabox.git
-cd rj-terabox
+git clone https://github.com/darksarkar28-boop/tera-rj.git
+cd tera-rj
 
 app_dir="$(mktemp -d)"
 git archive HEAD -- . ':(exclude)vendor' | tar -x -C "$app_dir"

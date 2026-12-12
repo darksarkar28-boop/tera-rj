@@ -259,8 +259,8 @@ const translations: Record<Locale, Translations> = {
         description: 'Download SoundCloud tracks, DJ mixes, podcasts, and 500x500 Ultra HD artwork.',
       },
       terabox: {
-        title: 'TeraBox Downloader',
-        description: 'Play shared TeraBox videos and download files from a share link.',
+        title: 'TeraBox Player & Downloader',
+        description: 'Play videos, preview shared files and download originals or a ZIP.',
       },
       'video-to-gif': {
         title: 'Video to GIF',
@@ -525,8 +525,8 @@ const translations: Record<Locale, Translations> = {
         description: 'Download lagu SoundCloud, DJ mix, podcast, dan artwork cover HD.',
       },
       terabox: {
-        title: 'TeraBox Downloader',
-        description: 'Putar video TeraBox dan unduh berkas dari tautan berbagi.',
+        title: 'Pemutar & Pengunduh TeraBox',
+        description: 'Putar video, pratinjau berkas, lalu unduh berkas asli atau ZIP.',
       },
       'video-to-gif': {
         title: 'Video to GIF',

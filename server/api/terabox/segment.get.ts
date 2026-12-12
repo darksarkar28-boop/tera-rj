@@ -1,5 +1,14 @@
 import { fetchTeraboxMedia, getTeraboxMedia, teraboxContentDisposition } from '../../utils/teraboxMedia'
 
+const SAFE_INLINE_IMAGES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/bmp',
+  'image/avif',
+])
+
 export default defineEventHandler(async (event) => {
   const media = getTeraboxMedia(getQuery(event).id, 'segment')
   const range = getRequestHeader(event, 'range')
@@ -23,10 +32,24 @@ export default defineEventHandler(async (event) => {
   setResponseStatus(event, response.status)
   setHeader(event, 'Cache-Control', 'no-store')
   setHeader(event, 'X-Content-Type-Options', 'nosniff')
-  setHeader(event, 'Content-Security-Policy', "default-src 'none'; sandbox")
+
   const type = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() || ''
   const playable = /^(?:video|audio)\/[a-z0-9.+-]+$/.test(type) || type === 'text/vtt'
-  setHeader(event, 'Content-Type', playable ? type : 'application/octet-stream')
+  const inlinePdf = media.preview === 'pdf' && type === 'application/pdf'
+  const inlineImage = media.preview === 'image' && SAFE_INLINE_IMAGES.has(type)
+  if (media.preview && !(inlinePdf || inlineImage || (media.preview === 'audio' && type.startsWith('audio/')))) {
+    await response.body.cancel()
+    throw createError({ statusCode: 415, statusMessage: 'Unsupported preview type' })
+  }
+
+  if (inlinePdf) {
+    setHeader(event, 'Content-Security-Policy', "default-src 'none'; frame-ancestors 'self'")
+    setHeader(event, 'Content-Disposition', 'inline')
+  } else {
+    setHeader(event, 'Content-Security-Policy', "default-src 'none'; sandbox")
+  }
+
+  setHeader(event, 'Content-Type', (playable || inlinePdf || inlineImage) ? type : 'application/octet-stream')
   if (media.filename) setHeader(event, 'Content-Disposition', teraboxContentDisposition(media.filename))
 
   const encoding = response.headers.get('content-encoding')

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { isTrustedTeraboxUrl } from './teraboxHosts'
-import { TERABOX_SESSION_ORIGIN } from './teraboxResolver'
+import { TERABOX_SESSION_ORIGIN } from '../lib/teraboxSession'
+import { workerRequest } from '../lib/teraboxWorker'
 
 type MediaKind = 'playlist' | 'segment'
 
@@ -8,6 +9,8 @@ interface MediaTarget {
   url: string
   kind: MediaKind
   cookie?: string
+  mediaTicket?: string
+  preview?: 'pdf' | 'image' | 'audio'
   filename?: string
   expiresAt: number
 }
@@ -20,7 +23,7 @@ const maxPlaylistBytes = 1024 * 1024
 export function teraboxMediaUrl(
   url: string,
   kind: MediaKind,
-  options: { cookie?: string; filename?: string; expiresAt?: number } = {},
+  options: Partial<Omit<MediaTarget, 'url' | 'kind'>> = {},
 ): string | undefined {
   if (!isTrustedTeraboxUrl(url)) return undefined
 
@@ -30,8 +33,8 @@ export function teraboxMediaUrl(
   }
 
   const id = randomBytes(24).toString('base64url')
-  const { cookie, filename, expiresAt = Date.now() + mediaLifetime } = options
-  mediaTargets.set(id, { url, kind, cookie, filename, expiresAt })
+  const { expiresAt = Date.now() + mediaLifetime } = options
+  mediaTargets.set(id, { ...options, url, kind, expiresAt })
   return '/api/terabox/' + (kind === 'playlist' ? 'm3u8' : 'segment') + '?id=' + id
 }
 
@@ -61,7 +64,12 @@ export async function fetchTeraboxMedia(media: MediaTarget, range?: string) {
       if (media.cookie && new URL(url).origin === TERABOX_SESSION_ORIGIN) {
         headers.set('Cookie', media.cookie)
       }
-      const response = await fetch(url, { headers, redirect: 'manual', signal: controller.signal })
+      const worker = media.mediaTicket && new URL(url).origin === TERABOX_SESSION_ORIGIN
+        ? workerRequest({ mediaUrl: url, mediaTicket: media.mediaTicket, range })
+        : undefined
+      const response = await fetch(worker?.url ?? url, {
+        ...(worker?.options ?? { headers }), redirect: 'manual', signal: controller.signal,
+      })
       if (response.status < 300 || response.status >= 400) return { response, url }
 
       const location = response.headers.get('location')
@@ -128,7 +136,7 @@ export function rewriteTeraboxPlaylist(playlist: string, base: string, media: Me
     const cached = localUrls.get(key)
     if (cached) return cached
 
-    const localUrl = teraboxMediaUrl(target.href, mediaKind, { cookie: media.cookie, expiresAt: media.expiresAt })
+    const localUrl = teraboxMediaUrl(target.href, mediaKind, { cookie: media.cookie, mediaTicket: media.mediaTicket, expiresAt: media.expiresAt })
     if (!localUrl) throw createError({ statusCode: 502, statusMessage: 'TeraBox playlist references an unsupported media host' })
     localUrls.set(key, localUrl)
     return localUrl

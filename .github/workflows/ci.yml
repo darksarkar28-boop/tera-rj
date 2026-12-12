@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -47,3 +49,16 @@ jobs:
       - name: Test
         working-directory: ${{ steps.app.outputs.dir }}
         run: pnpm test
+
+      - name: Test TeraBox player in Chrome
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          export CHROME_PATH="$(command -v google-chrome)"
+          if [ -z "$CHROME_PATH" ]; then
+            pnpm exec playwright-core install --with-deps chromium --only-shell
+          fi
+          pnpm test:player

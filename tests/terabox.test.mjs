@@ -56,6 +56,12 @@ const mock = createServer(async (request, response) => {
   } else if (url.pathname === '/hnn/api/get-info') {
     const shorturl = url.searchParams.get('shorturl')
     const pwd = url.searchParams.get('pwd') || ''
+    if (shorturl === '1fixtureBoth') {
+      return response.end(JSON.stringify({ ok: true, list: [
+        { filename: 'both.mp4', fs_id: 890, size: 8, stream_url: cdn + 'master.m3u8', duration: '01:00:00' },
+        { filename: 'preview.mp4', duration_ms: 120000, is_preview: 1, dlink: cdn + 'clip.mp4' },
+      ] }))
+    }
     if (shorturl === '1fixtureLocked') {
       if (pwd !== 'a1b2') {
         response.end(JSON.stringify({ ok: false, errno: -9, need_pwd: true }))
@@ -286,6 +292,28 @@ test('HNN resolves a share into opaque HLS and range-capable file links', async 
   assert.equal(download.status, 206)
   assert.match(download.headers.get('content-disposition'), /^attachment;.*clip\.mp4/)
   assert.equal(await download.text(), 'clip')
+})
+
+test('public streams keep complementary original links and refresh skips stale entries', async () => {
+  const url = 'https://dubox.com/s/1fixtureBoth'
+  const count = () => calls.filter(call => call.query.get('shorturl') === '1fixtureBoth').length
+  const { files: [video, preview] } = await (await resolveShare(url)).json()
+  assert.equal(video.duration, 3600)
+  assert.ok(video.streamUrl && video.playbackUrl && video.downloadUrl)
+  assert.match(video.fileKey, /^[a-f0-9]{64}$/)
+  assert.equal(preview.duration, 120)
+  assert.equal(preview.preview, true)
+  assert.ok(preview.playbackUrl)
+  assert.equal(preview.downloadUrl, undefined)
+  await (await resolveShare(url)).json()
+  assert.equal(count(), 1)
+  const fresh = await fetch(appUrl + '/api/terabox/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, refresh: true }),
+  })
+  const { files: [renewed] } = await fresh.json()
+  assert.equal(count(), 2)
+  assert.equal(renewed.fileKey, video.fileKey)
+  assert.notEqual(renewed.streamUrl, video.streamUrl)
 })
 
 test('password-protected share returns 401 and unlocks nested folder files with password', async () => {

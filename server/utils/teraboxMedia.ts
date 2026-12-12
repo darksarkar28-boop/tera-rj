@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { TERABOX_MEDIA_LIFETIME } from '~/utils/teraboxPlayback'
 import { isTrustedTeraboxUrl } from './teraboxHosts'
 import { TERABOX_SESSION_ORIGIN } from '../lib/teraboxSession'
 import { workerRequest } from '../lib/teraboxWorker'
@@ -16,7 +17,6 @@ interface MediaTarget {
 }
 
 const mediaTargets = new Map<string, MediaTarget>()
-const mediaLifetime = 30 * 60 * 1000
 const maxTargets = 32_000
 const maxPlaylistBytes = 1024 * 1024
 
@@ -33,7 +33,7 @@ export function teraboxMediaUrl(
   }
 
   const id = randomBytes(24).toString('base64url')
-  const { expiresAt = Date.now() + mediaLifetime } = options
+  const { expiresAt = Date.now() + TERABOX_MEDIA_LIFETIME } = options
   mediaTargets.set(id, { ...options, url, kind, expiresAt })
   return '/api/terabox/' + (kind === 'playlist' ? 'm3u8' : 'segment') + '?id=' + id
 }

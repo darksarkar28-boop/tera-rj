@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TeraboxFile } from '~/types/terabox'
+import type { RenewTeraboxFile, TeraboxFile } from '~/types/terabox'
 import BrandIcon from '~/components/ui/BrandIcon.vue'
 import Badge from '~/components/ui/Badge.vue'
 import Button from '~/components/ui/Button.vue'
@@ -8,17 +8,21 @@ import UrlOmnibar from '~/components/ui/UrlOmnibar.vue'
 import { useClipboard } from '~/composables/useClipboard'
 import { parseTeraboxShare, TERABOX_CODE } from '~/utils/teraboxShare'
 import { teraboxMediaUrl } from '~/utils/teraboxHls'
+import { matchingVideo, qualityLabel } from '~/utils/teraboxPlayback'
 
 const { locale, t } = useI18n()
 const { copy } = useClipboard()
 const pendingTeraboxShare = usePendingTeraboxShare()
 const text = (english: string, indonesian: string) => locale.value === 'id' ? indonesian : english
-const { video, activeFile, activeStreamUrl, playbackError, canPlay, selectFile, onQualityChange, resetPlayer } = useTeraboxPlayer()
+const {
+  video, activeFile, activeStreamUrl, playbackError, canPlay, selectFile, onQualityChange, resetPlayer,
+  previewOnly, unconfirmedClip, checking, renewing,
+} = useTeraboxPlayer(renewFile)
 const { history, recordHistory, toggleBookmark, clearHistory } = useTeraboxHistory()
 const {
   isDownloading, downloadStage, downloadProgress, downloadError, usedTsFallback,
-  cancelDownload, downloadFile, downloadZip,
-} = useTeraboxDownloads()
+  cancelDownload, downloadFile, downloadZip, canSaveToDisk, writingToDisk, paused, interrupted, togglePause,
+} = useTeraboxDownloads(renewFile)
 
 const inputUrl = ref('')
 const passcode = ref('')
@@ -30,6 +34,20 @@ const searchQuery = ref('')
 const sortBy = ref<'name' | 'size'>('name')
 const selectedIndices = ref<number[]>([])
 let resolveRequest: AbortController | undefined
+let refreshShare: ((signal: AbortSignal) => Promise<TeraboxFile[]>) | undefined
+
+async function renewFile(previous: TeraboxFile, signal: AbortSignal): ReturnType<RenewTeraboxFile> {
+  const refresh = refreshShare
+  if (!refresh) throw new Error('Reopen this share.')
+  const results = await refresh(signal)
+  signal.throwIfAborted()
+  const fresh = matchingVideo(previous, results)
+  const current = matchingVideo(previous, files.value)
+  if (refresh !== refreshShare || !fresh || !current) throw new Error('The file changed. Reopen this share.')
+  fresh.duration = Math.max(previous.duration ?? 0, fresh.duration ?? 0) || undefined
+  files.value[files.value.indexOf(current)] = fresh
+  return fresh
+}
 
 useHead({ title: 'TeraBox Player & Downloader | rj-terabox' })
 
@@ -62,6 +80,7 @@ function fileBadge(file: TeraboxFile) {
 }
 
 function clearResults() {
+  refreshShare = undefined
   resolveRequest?.abort()
   resolveRequest = undefined
   isResolving.value = false
@@ -105,14 +124,20 @@ async function resolveShare(url: string) {
   resolveRequest = request
   isResolving.value = true
   try {
-    const result = await $fetch<{ files: TeraboxFile[] }>('/api/terabox/resolve', {
-      method: 'POST',
-      body: { url: share.url, password: code || undefined },
-      signal: request.signal,
-    })
+    const load = async (signal: AbortSignal, refresh = false) => {
+      const result = await $fetch<{ files: TeraboxFile[] }>('/api/terabox/resolve', {
+        method: 'POST',
+        body: { url: share.url, password: code || undefined, refresh },
+        signal,
+      })
+      const resolvedAt = Date.now()
+      return result.files.map(file => ({ ...file, resolvedAt }))
+    }
+    const result = await load(request.signal)
     if (request.signal.aborted) return
-    files.value = result.files
-    const first = result.files.find(canPlay) ?? result.files[0]
+    refreshShare = signal => load(signal, true)
+    files.value = result
+    const first = files.value.find(canPlay) ?? files.value[0]
     if (first) {
       recordHistory(share.url, first.filename)
       selectFile(first)
@@ -242,12 +267,12 @@ onBeforeUnmount(clearResults)
           <h2 class="break-all text-base font-semibold text-[var(--text-primary)]">{{ activeFile.filename }}</h2>
           <div class="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Badge size="sm" variant="outline">{{ fileBadge(activeFile) }}</Badge>
-            {{ formatSize(activeFile.size) }}
+            {{ text('Original', 'Asli') }} · {{ formatSize(activeFile.size) }}
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select
-            v-if="activeFile.qualities?.length"
+            v-if="activeFile.qualities?.length || (activeFile.streamUrl && activeFile.playbackUrl)"
             id="terabox-quality-select"
             v-model="activeStreamUrl"
             :aria-label="text('Video quality', 'Kualitas video')"
@@ -255,15 +280,19 @@ onBeforeUnmount(clearResults)
             @change="onQualityChange"
           >
             <option v-for="q in activeFile.qualities" :key="q.label" :value="q.streamUrl">{{ q.label }}</option>
+            <option v-if="activeFile.streamUrl && !qualityLabel(activeFile, activeFile.streamUrl)" :value="activeFile.streamUrl">
+              {{ text('Stream', 'Streaming') }}
+            </option>
             <option v-if="activeFile.playbackUrl" value="">{{ text('Original', 'Asli') }}</option>
           </select>
           <Button
-            v-if="activeStreamUrl || activeFile.downloadUrl"
+            v-if="!previewOnly && (activeStreamUrl || activeFile.downloadUrl)"
             id="terabox-file-download"
-            :disabled="isDownloading"
-            @click="downloadFile(activeFile, activeStreamUrl)"
+            :disabled="isDownloading || checking || renewing || (playbackError && !!activeStreamUrl)"
+            @click="downloadFile(activeFile, activeStreamUrl, false, video?.duration)"
           >
-            {{ activeStreamUrl ? text('Download MP4', 'Unduh MP4') : text('Download', 'Unduh') }}
+            {{ unconfirmedClip ? text('Save clip', 'Simpan klip') : activeStreamUrl ? text('Download MP4', 'Unduh MP4') : text('Original file', 'Berkas asli') }}
+            {{ activeStreamUrl ? qualityLabel(activeFile, activeStreamUrl) : '' }}
           </Button>
           <Button
             v-if="activeStreamUrl && activeFile.downloadUrl"
@@ -273,6 +302,15 @@ onBeforeUnmount(clearResults)
             @click="downloadFile(activeFile)"
           >
             {{ text('Original file', 'Berkas asli') }}
+          </Button>
+          <Button
+            v-if="canSaveToDisk && activeStreamUrl && !previewOnly && !unconfirmedClip"
+            id="terabox-save-stream"
+            variant="outline"
+            :disabled="isDownloading || checking || renewing || playbackError"
+            @click="downloadFile(activeFile, activeStreamUrl, true, video?.duration)"
+          >
+            {{ text('Save large video (.ts)', 'Simpan video besar (.ts)') }}
           </Button>
           <Button
             id="terabox-share-copy"
@@ -295,8 +333,17 @@ onBeforeUnmount(clearResults)
         </div>
       </div>
 
-      <div v-if="!activeStreamUrl && !activeFile.downloadUrl" class="space-y-2 text-sm text-[var(--text-secondary)]" role="status">
-        <p>{{ text('TeraBox listed this file without a playable or downloadable link.', 'TeraBox menampilkan berkas ini tanpa tautan putar atau unduhan.') }}</p>
+      <p v-if="renewing || checking" role="status" class="text-sm text-[var(--text-secondary)]">
+        {{ renewing ? text('Refreshing playback…', 'Memperbarui pemutaran…') : text('Checking video duration…', 'Memeriksa durasi video…') }}
+      </p>
+      <div v-else-if="previewOnly || unconfirmedClip || (!canPlay(activeFile) && !activeFile.downloadUrl)" class="space-y-2 text-sm text-[var(--text-secondary)]" role="status">
+        <p v-if="previewOnly" id="terabox-preview-notice">
+          {{ text('Preview only. Full playback is unavailable for this share.', 'Hanya pratinjau. Pemutaran lengkap tidak tersedia untuk tautan ini.') }}
+        </p>
+        <p v-else-if="unconfirmedClip" id="terabox-clip-notice">
+          {{ text('This clip is about 30 seconds long. Check the original share to confirm the full duration.', 'Klip ini berdurasi sekitar 30 detik. Periksa tautan asli untuk memastikan durasi lengkap.') }}
+        </p>
+        <p v-else>{{ text('TeraBox listed this file without a playable or downloadable link.', 'TeraBox menampilkan berkas ini tanpa tautan putar atau unduhan.') }}</p>
         <a
           id="terabox-open-original"
           :href="inputUrl"
@@ -307,6 +354,9 @@ onBeforeUnmount(clearResults)
           {{ text('Open on TeraBox', 'Buka di TeraBox') }}
         </a>
       </div>
+      <p v-else-if="activeStreamUrl" class="text-xs text-[var(--text-secondary)]">
+        {{ text('MP4 uses the selected stream quality. Lower qualities usually make smaller files.', 'MP4 memakai kualitas streaming yang dipilih. Kualitas lebih rendah biasanya menghasilkan berkas lebih kecil.') }}
+      </p>
       <video
         v-if="canPlay(activeFile)"
         ref="video"
@@ -343,8 +393,14 @@ onBeforeUnmount(clearResults)
         {{ text('Could not play this video. Try another quality or download the original.', 'Video tidak dapat diputar. Coba kualitas lain atau unduh berkas asli.') }}
       </p>
       <div v-if="isDownloading" class="space-y-2">
-        <div class="flex items-center justify-between gap-3">
+        <p v-if="interrupted" role="alert" class="text-sm text-[var(--text-secondary)]">
+          {{ text('Connection interrupted. Resume when online.', 'Koneksi terputus. Lanjutkan saat tersambung.') }}
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
           <p role="status" class="text-sm text-[var(--text-secondary)]">{{ downloadStageText() }}</p>
+          <Button v-if="writingToDisk" id="terabox-pause-download" size="sm" variant="outline" @click="togglePause">
+            {{ paused ? text('Resume', 'Lanjutkan') : text('Pause', 'Jeda') }}
+          </Button>
           <Button id="terabox-cancel-download" size="sm" variant="ghost" @click="cancelDownload">
             {{ text('Cancel', 'Batalkan') }}
           </Button>

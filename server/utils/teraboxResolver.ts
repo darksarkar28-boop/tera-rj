@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto'
 import { cleanUrl } from './sanitizer'
 import { serviceBase } from './serviceEndpoints'
 import { parseTeraboxShare, TERABOX_CODE } from '~/utils/teraboxShare'
 import { isTrustedTeraboxUrl } from './teraboxHosts'
 import {
   asRecord, cookiePool, fetchProviderJson, id, isDirectory, MAX_FOLDER_DEPTH,
-  MAX_SHARE_FILES, PasswordRequired, publicShareFiles, requiresCode, resolveSession, text, VIDEO_EXTENSION,
+  MAX_SHARE_FILES, mediaDuration, PasswordRequired, publicShareFiles, requiresCode, resolveSession, text, VIDEO_EXTENSION,
   type ProviderItem,
 } from '../lib/teraboxSession'
 import { providerUrl, workerRequest } from '../lib/teraboxWorker'
@@ -19,6 +20,9 @@ export interface ResolvedTeraboxQuality {
 }
 
 export interface ResolvedTeraboxFile {
+  fileKey?: string
+  duration?: number
+  preview?: boolean
   filename: string
   path?: string
   category: TeraboxFileCategory
@@ -102,7 +106,11 @@ function normalizeFile(
   const size = Number(item.size_bytes ?? item.size ?? 0)
   const thumbs = asRecord(item.thumbs)
   const isVideo = Boolean(rawM3u8Url) || String(item.category) === '1' || VIDEO_EXTENSION.test(filename)
+  const fileId = id(item.fs_id)
   return {
+    fileKey: fileId ? createHash('sha256').update(fileId).digest('hex') : undefined,
+    duration: isVideo ? mediaDuration(item) : undefined,
+    preview: isVideo && [true, '1', 1].some(flag => flag === (item.is_preview ?? item.isPreview)) ? true : undefined,
     filename,
     path: text(item.path),
     category: detectCategory(filename, isVideo),
@@ -132,12 +140,22 @@ function shareItems(value: unknown): ProviderItem[] {
 }
 
 function providerFile(item: ProviderItem, source: Source) {
-  return normalizeFile(
+  const file = normalizeFile(
     item, source,
     mediaUrl(item.stream_url, item.streamUrl, item.fast_stream_url, item.m3u8_url),
-    mediaUrl(item.download_link, item.downloadLink, item.dlink, item.download_url, item.url),
+    mediaUrl(item.download_link, item.downloadLink, item.dlink, item.download_url, source === 'public-page' ? undefined : item.url),
     extractWorkerQualities(item.qualities),
   )
+  if (file) addAlternateStream(file, mediaUrl(item.fast_stream_url))
+  return file
+}
+
+function addAlternateStream(file: ResolvedTeraboxFile, url?: string) {
+  if (!url || file.rawM3u8Url === url || file.qualities?.some(q => q.rawM3u8Url === url)) return
+  const qualities = file.qualities ??= []
+  let index = 2
+  while (qualities.some(q => q.label === 'Stream ' + index)) index++
+  qualities.push({ label: 'Stream ' + index, rawM3u8Url: url })
 }
 
 async function resolveWithCustomWorker(
@@ -171,7 +189,7 @@ async function resolveWithHnnWorker(
   for (let offset = 0; offset < flatItems.length && !deadline.aborted; offset += 5) {
     const entries = await Promise.all(flatItems.slice(offset, offset + 5).map(async item => {
       const existing = providerFile(item, 'hnn-worker')
-      if (existing || !id(item.fs_id)) return existing
+      if (existing?.directDownloadUrl || !id(item.fs_id)) return existing
 
       const result = await fetchProviderJson(providerUrl(base, '/api/get-download'), deadline, {
         method: 'POST',
@@ -184,7 +202,16 @@ async function resolveWithHnnWorker(
           fs_id: item.fs_id,
         }),
       }).catch(() => ({} as ProviderItem))
-      return providerFile({ ...item, ...result }, 'hnn-worker')
+      if (existing) {
+        const extra = providerFile(result, 'hnn-worker')
+        if (extra) {
+          existing.directDownloadUrl = extra.directDownloadUrl
+          existing.duration ??= extra.duration
+          addAlternateStream(existing, extra.rawM3u8Url)
+        }
+        return existing
+      }
+      return providerFile({ ...item, ...result, fs_id: item.fs_id }, 'hnn-worker')
     }))
     for (const file of entries) if (file) files.push(file)
   }
@@ -214,7 +241,7 @@ function storeCache(cacheKey: string, files: ResolvedTeraboxFile[]): ResolvedTer
   return files
 }
 
-export async function resolveTeraboxLink(inputUrl: string, passwordInput?: string): Promise<ResolvedTeraboxFile[]> {
+export async function resolveTeraboxLink(inputUrl: string, passwordInput?: string, refresh = false): Promise<ResolvedTeraboxFile[]> {
   const share = parseTeraboxShare(cleanUrl(inputUrl))
   if (!share) throw new TeraboxResolveError(400, 'Enter a valid TeraBox share link.')
   const password = passwordInput?.trim() || share.password
@@ -243,13 +270,13 @@ export async function resolveTeraboxLink(inputUrl: string, passwordInput?: strin
   }
   if (!password) {
     const cached = cache.get(share.url)
-    if (cached && cached.expires > Date.now()) return cached.files
+    if (!refresh && cached && cached.expires > Date.now()) return cached.files
     cache.delete(share.url)
     if (publicProviders) providers.push(() => resolveWithApisku(share.url, deadline))
     providers.push(async () => {
       const entries = await publicShareFiles(share.surl, deadline)
       return entries.flatMap(item => {
-        const file = normalizeFile(item, 'public-page', undefined, item.dlink)
+        const file = providerFile(item, 'public-page')
         return file ? [file] : []
       })
     })

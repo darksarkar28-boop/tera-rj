@@ -42,7 +42,7 @@ function masterVariant(lines: string[]): string | undefined {
   return best?.url
 }
 
-async function segmentUrls(source: string, signal: AbortSignal): Promise<string[]> {
+export async function teraboxPlaylist(source: string, signal: AbortSignal, expectedDuration?: number) {
   let path = teraboxMediaUrl(source)
   for (let depth = 0; depth < MAX_PLAYLISTS; depth++) {
     const response = await fetch(path, { signal, redirect: 'error' })
@@ -69,13 +69,30 @@ async function segmentUrls(source: string, signal: AbortSignal): Promise<string[
     }
     const segments = lines.filter(line => !line.startsWith('#'))
     if (!segments.length) throw new Error('No video segments were found.')
-    return segments.map(segment => teraboxMediaUrl(segment, base))
+    const durations = lines.filter(line => line.startsWith('#EXTINF:'))
+      .map(line => Number(line.slice(8).split(',')[0]))
+    const duration = durations.length === segments.length && durations.every(n => Number.isFinite(n) && n > 0)
+      ? durations.reduce((total, n) => total + n, 0) : undefined
+    if (expectedDuration && (!duration || duration < expectedDuration - Math.max(1, expectedDuration * 0.001))) {
+      throw new Error('The playlist does not cover the video duration. Try another quality or the original file.')
+    }
+    const sequence = lines.find(line => line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) ?? ''
+    return {
+      urls: segments.map(segment => teraboxMediaUrl(segment, base)),
+      duration,
+      layout: JSON.stringify([sequence, durations]),
+    }
   }
 
   throw new Error('The video playlist has too many nested variants.')
 }
 
-export async function readTeraboxDownload(response: Response, budget: { remaining: number }, signal: AbortSignal) {
+class UnsupportedStream extends Error {}
+
+export async function readTeraboxDownload(
+  response: Response, budget: { remaining: number }, signal: AbortSignal,
+  limit = 'This download exceeds the 512 MiB browser limit. Download original files individually.',
+) {
   if (!response.body || response.status !== 200) {
     await response.body?.cancel()
     throw new Error('The download is unavailable. Open the share again to refresh its links.')
@@ -83,14 +100,13 @@ export async function readTeraboxDownload(response: Response, budget: { remainin
   const reader = response.body.getReader()
   const chunks: Uint8Array[] = []
   let length = 0
-  const limit = 'This download exceeds the 512 MiB browser limit. Download original files individually.'
   try {
-    if (Number(response.headers.get('content-length')) > budget.remaining) throw new Error(limit)
+    if (Number(response.headers.get('content-length')) > budget.remaining) throw new UnsupportedStream(limit)
     for (;;) {
       signal.throwIfAborted()
       const { done, value } = await reader.read()
       if (done) break
-      if (value.byteLength > budget.remaining) throw new Error(limit)
+      if (value.byteLength > budget.remaining) throw new UnsupportedStream(limit)
       budget.remaining -= value.byteLength
       length += value.byteLength
       chunks.push(value)
@@ -102,6 +118,10 @@ export async function readTeraboxDownload(response: Response, budget: { remainin
     reader.releaseLock()
   }
   signal.throwIfAborted()
+  const declared = Number(response.headers.get('content-length'))
+  if (declared && !response.headers.has('content-encoding') && length !== declared) {
+    throw new Error('The download was interrupted.')
+  }
   const bytes = new Uint8Array(length)
   let offset = 0
   for (const chunk of chunks) {
@@ -111,13 +131,24 @@ export async function readTeraboxDownload(response: Response, budget: { remainin
   return bytes
 }
 
+async function transportPacket(url: string, signal: AbortSignal, budget?: { remaining: number }) {
+  const response = await fetch(url, { signal, redirect: 'error' })
+  const packet = await readTeraboxDownload(response, budget ?? { remaining: 32 * 1024 * 1024 }, signal,
+    budget ? undefined : 'This segment exceeds 32 MiB. Use the original file instead.')
+  if (packet[0] !== 0x47 || packet.length % 188 !== 0 || (packet.length > 188 && packet[188] !== 0x47)) {
+    throw new UnsupportedStream('This stream does not contain MPEG transport stream segments. Use the original file if available.')
+  }
+  return packet
+}
+
 export async function downloadTeraboxHls(
   source: string,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
+  expectedDuration?: number,
 ): Promise<Blob> {
   signal.throwIfAborted()
-  const urls = await segmentUrls(source, signal)
+  const { urls } = await teraboxPlaylist(source, signal, expectedDuration)
   const chunks: ArrayBuffer[] = []
   const budget = { remaining: MAX_DOWNLOAD_BYTES }
   const batch = new AbortController()
@@ -130,11 +161,7 @@ export async function downloadTeraboxHls(
     while (cursor < urls.length) {
       pending.throwIfAborted()
       const index = cursor++
-      const response = await fetch(urls[index], { signal: pending, redirect: 'error' })
-      const packet = await readTeraboxDownload(response, budget, pending)
-      if (packet[0] !== 0x47 || packet.length % 188 !== 0 || (packet.length > 188 && packet[188] !== 0x47)) {
-        throw new Error('This stream does not contain MPEG transport stream segments. Use the original file if available.')
-      }
+      const packet = await transportPacket(urls[index], pending, budget)
       chunks[index] = packet.buffer
       progress(++done, urls.length)
     }
@@ -145,6 +172,62 @@ export async function downloadTeraboxHls(
     return new Blob(chunks, { type: 'video/mp2t' })
   } finally {
     batch.abort()
+  }
+}
+
+interface DiskExport {
+  source: string
+  signal: AbortSignal
+  duration?: number
+  writer: Pick<FileSystemWritableFileStream, 'write' | 'close' | 'abort'>
+  renew: () => Promise<string>
+  waitForResume: (interrupted: boolean) => Promise<void>
+  progress: (done: number, total: number) => void
+}
+
+export async function saveTeraboxStream(options: DiskExport) {
+  const { source, signal, duration, writer, renew, waitForResume, progress } = options
+  try {
+    signal.throwIfAborted()
+    let playlist = await teraboxPlaylist(source, signal, duration)
+    if (!playlist.duration) throw new Error('Cannot verify the stream timing. Try the original file.')
+    let previous: Uint8Array | undefined
+    const total = playlist.urls.length
+    progress(0, total)
+    for (let i = 0; i < total; i++) {
+      await waitForResume(false)
+      signal.throwIfAborted()
+      let packet: Uint8Array<ArrayBuffer>
+      try {
+        packet = await transportPacket(playlist.urls[i], signal)
+      } catch (error) {
+        signal.throwIfAborted()
+        if (error instanceof UnsupportedStream) throw error
+        if (error instanceof TypeError) await waitForResume(true)
+        signal.throwIfAborted()
+        const fresh = await teraboxPlaylist(await renew(), signal, duration)
+        if (fresh.layout !== playlist.layout || fresh.urls.length !== total) {
+          throw new Error('The stream layout changed. Restart the download.')
+        }
+        if (previous) {
+          const overlap = await transportPacket(fresh.urls[i - 1], signal)
+          if (previous.length !== overlap.length || !previous.every((byte, j) => byte === overlap[j])) {
+            throw new Error('The stream changed. Restart the download.')
+          }
+        }
+        playlist = fresh
+        packet = await transportPacket(playlist.urls[i], signal)
+      }
+      signal.throwIfAborted()
+      await writer.write(packet)
+      previous = packet
+      progress(i + 1, total)
+    }
+    signal.throwIfAborted()
+    await writer.close()
+  } catch (error) {
+    await writer.abort().catch(() => {})
+    throw error
   }
 }
 
@@ -191,12 +274,13 @@ export async function downloadTeraboxMp4(
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
   onStage?: (stage: HlsDownloadStage) => void,
+  expectedDuration?: number,
 ): Promise<{ blob: Blob; extension: '.mp4' | '.ts' }> {
   onStage?.('playlist')
   const tsBlob = await downloadTeraboxHls(source, signal, (done, total) => {
     onStage?.('segments')
     progress(done, total)
-  })
+  }, expectedDuration)
   onStage?.('packaging')
   return remuxTsToMp4(tsBlob, signal)
 }

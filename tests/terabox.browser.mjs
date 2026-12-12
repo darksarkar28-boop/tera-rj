@@ -18,6 +18,7 @@ async function startApp(t) {
     env: {
       ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
       TERABOX_COOKIE: 'ndus=fixture', TERABOX_WORKER_URL: '', TERABOX_WORKER_TOKEN: '',
+      TERABOX_PUBLIC_PROVIDERS: 'true', HNN_WORKER_API_URL: '', APISKU_API_URL: '',
     },
     stdio: 'inherit',
   })
@@ -118,5 +119,96 @@ test('TeraBox browser journey with local TeraBox and CDN fixtures', { timeout: 9
   await page.click('#terabox-share-copy')
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), share)
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /abc2|token=private|#secret/)
+  assert.deepEqual(errors, [])
+})
+
+test('public playback selects full sources, renews, seeks and identifies previews', { timeout: 90_000 }, async t => {
+  const origin = await startApp(t)
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 375, height: 820 } })
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async ({ suggestedName }) => {
+      const file = window.diskFile = { suggestedName, writes: 0 }
+      return {
+        createWritable: async () => ({
+          async write(bytes) {
+            if (bytes[0] !== 0x47) throw new Error('Invalid transport stream')
+            if (++file.writes === 1) await new Promise(resolve => { file.release = resolve })
+          },
+          async close() { file.closed = true },
+          async abort() { file.aborted = true },
+        }),
+      }
+    }
+  })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.setDefaultTimeout(15_000)
+  await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+  await page.goto(origin + '/d/terabox', { waitUntil: 'networkidle' })
+  const video = page.locator('video')
+  const choice = page.locator('#terabox-quality-select option:checked')
+  const input = page.locator('#terabox-share-url')
+  const notice = page.locator('#terabox-preview-notice')
+  const download = page.locator('#terabox-file-download')
+  async function open(name) {
+    await input.fill('https://dubox.com/s/1' + name)
+    await input.press('Enter')
+    await page.getByRole('heading', { name: '1' + name + '.mp4' }).waitFor()
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0)
+  }
+  await open('Long')
+  assert.equal(await choice.innerText(), '480p')
+  assert.ok((await video.evaluate(v => v.duration)) > 7198)
+  await video.evaluate(v => { v.currentTime = 3600 })
+  await page.waitForFunction(() => document.querySelector('video')?.currentTime > 3600.2)
+  const oldHandle = await choice.getAttribute('value')
+  const refresh = page.waitForRequest(req => req.url().endsWith('/api/terabox/resolve') && req.postDataJSON().refresh)
+  await page.clock.setFixedTime(Date.now() + 31 * 60_000)
+  await refresh
+  await page.waitForFunction(old => {
+    const v = document.querySelector('video')
+    return document.querySelector('#terabox-quality-select')?.value !== old &&
+      v.readyState >= 2 && v.currentTime > 3600 && !v.paused
+  }, oldHandle)
+  assert.equal(await choice.innerText(), '480p')
+  await video.evaluate(v => { v.currentTime = v.duration - 2 })
+  await page.waitForFunction(() => document.querySelector('video')?.ended)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await open('Preview')
+  await notice.waitFor()
+  assert.equal(await download.count(), 0)
+  assert.equal(await page.locator('#terabox-save-stream').count(), 0)
+  await open('Unknown')
+  await page.locator('#terabox-clip-notice').waitFor()
+  assert.equal(await download.innerText(), 'Save clip')
+  await open('Short')
+  assert.equal(await notice.count(), 0)
+  assert.equal(await page.locator('#terabox-clip-notice').count(), 0)
+  assert.ok(await download.isEnabled())
+  await page.click('#terabox-save-stream')
+  await page.waitForFunction(() => !!window.diskFile?.release)
+  await page.click('#terabox-pause-download')
+  await page.evaluate(() => window.diskFile.release())
+  await page.waitForFunction(() => document.querySelector('progress')?.value === 1)
+  assert.equal(await page.locator('#terabox-pause-download').innerText(), 'Resume')
+  await page.click('#terabox-pause-download')
+  await page.waitForFunction(() => window.diskFile?.closed)
+  assert.deepEqual(await page.evaluate(() => [window.diskFile.suggestedName, window.diskFile.writes]), ['1Short.ts', 3])
+  await open('Original')
+  assert.equal(await choice.innerText(), 'Original')
+  assert.ok(await video.evaluate(v => v.duration > 59))
+  await open('Export')
+  const saved = page.waitForEvent('download', { timeout: 35_000 })
+  await download.click()
+  const movie = await saved
+  assert.equal(movie.suggestedFilename(), '1Export.mp4')
+  const probe = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-count_frames', '-show_entries', 'stream=codec_name,duration,nb_read_frames', '-of', 'json', await movie.path(),
+  ]))
+  assert.deepEqual(probe.streams.map(s => s.codec_name).sort(), ['aac', 'h264'])
+  assert.equal(Number(probe.streams.find(s => s.codec_name === 'h264').nb_read_frames), 448)
+  for (const track of probe.streams) assert.ok(Math.abs(Number(track.duration) - 224) < 1)
   assert.deepEqual(errors, [])
 })

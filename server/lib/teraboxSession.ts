@@ -22,6 +22,14 @@ export function id(value: unknown): string {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value) ?? ''
 }
 
+export function mediaDuration(item: ProviderItem): number | undefined {
+  const seconds = item.duration_seconds ?? item.video_duration ?? item.duration
+  const value = typeof seconds === 'string' && /^(?:\d+:)?\d{1,2}:\d{2}(?:\.\d+)?$/.test(seconds)
+    ? seconds.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+    : Number(id(seconds)) || Number(id(item.duration_ms)) / 1000
+  return Number.isFinite(value) && value > 0 ? value : undefined
+}
+
 function flag(value: unknown) {
   return value === true || value === 1 || value === '1'
 }
@@ -164,6 +172,7 @@ export async function resolveSession(
       if (!qualities && !dlink) continue
       files.push({
         filename, path, category: item.category, size: item.size, thumbs: item.thumbs,
+        fs_id: fid || undefined, duration: mediaDuration(item), is_preview: item.is_preview ?? item.isPreview,
         dlink, qualities, stream_url: qualities?.[1]?.stream_url,
       })
     }

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 429, statusMessage: 'Too many share resolutions. Try again shortly.' })
   }
 
-  const body = await readBody<{ url?: string; password?: string }>(event)
+  const body = await readBody<{ url?: string; password?: string; refresh?: boolean }>(event)
   if (typeof body?.url !== 'string' || !body.url.trim() || body.url.length > 2048) {
     throw createError({ statusCode: 400, statusMessage: 'Enter a valid TeraBox share URL' })
   }
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const files = await resolveTeraboxLink(body.url, body.password)
+    const files = await resolveTeraboxLink(body.url, body.password, body.refresh === true)
     return {
       files: files.flatMap((file) => {
         const { filename, path, category, size, isVideo, source } = file
@@ -35,13 +35,17 @@ export default defineEventHandler(async (event) => {
           streamUrl: q.rawM3u8Url === file.rawM3u8Url ? streamUrl : teraboxMediaUrl(q.rawM3u8Url, 'playlist', session),
         })).filter((q): q is { label: string; streamUrl: string } => Boolean(q.streamUrl))
         const direct = file.directDownloadUrl
-        const downloadUrl = direct ? teraboxMediaUrl(direct, 'segment', { ...session, filename }) : undefined
+        const downloadUrl = direct && (!file.preview || streamUrl)
+          ? teraboxMediaUrl(direct, 'segment', { ...session, filename }) : undefined
         const playbackUrl = isVideo && direct ? teraboxMediaUrl(direct, 'segment', session) : undefined
         const previewUrl = direct && (
           (category === 'image' && !INLINE_SVG.test(filename)) || category === 'audio' || category === 'pdf'
         ) ? teraboxMediaUrl(direct, 'segment', { ...session, preview: category }) : undefined
-        if (!streamUrl && !downloadUrl && source !== 'public-page') return []
+        if (!streamUrl && !downloadUrl && !playbackUrl && source !== 'public-page') return []
         return [{
+          fileKey: file.fileKey,
+          duration: file.duration,
+          preview: file.preview,
           filename,
           path,
           category,

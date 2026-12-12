@@ -19,7 +19,8 @@
     "preview": "nuxt preview --host",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "nuxt prepare && vue-tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:player": "node --test tests/terabox.browser.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
@@ -61,6 +62,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
+    "playwright-core": "1.62.1",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
     "vue-eslint-parser": "^10.5.1",

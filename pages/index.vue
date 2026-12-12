@@ -20,7 +20,7 @@ const { t } = useI18n()
 const { categories, allTools, searchQuery, openPalette } = useSearch()
 const isModalOpen = ref(false)
 const pendingTeraboxShare = usePendingTeraboxShare()
-const isTeraboxShare = (value: string) => /^https:\/\//i.test(value) && isTrustedTeraboxShareUrl(value)
+const isTeraboxShare = isTrustedTeraboxShareUrl
 const shouldRememberUrl = (value: string) => !isTeraboxShare(value)
 
 const handleResolve = async () => {

@@ -1,10 +1,13 @@
 const SEGMENT_CONCURRENCY = 5
 const MAX_PLAYLISTS = 5
-const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+export const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+
+export type HlsDownloadStage = 'playlist' | 'segments' | 'packaging'
 
 export function teraboxMediaUrl(path: string, base = window.location.origin): string {
   const url = new URL(path, base)
-  if (url.origin !== window.location.origin || !/^\/api\/terabox\/(?:m3u8|segment)$/.test(url.pathname)) {
+  if (url.origin !== window.location.origin || url.username || url.password || url.hash
+    || !/^\?id=[\w-]{32}$/.test(url.search) || !/^\/api\/terabox\/(?:m3u8|segment)$/.test(url.pathname)) {
     throw new Error('The server returned an invalid media link.')
   }
   return url.pathname + url.search
@@ -72,38 +75,128 @@ async function segmentUrls(source: string, signal: AbortSignal): Promise<string[
   throw new Error('The video playlist has too many nested variants.')
 }
 
+export async function readTeraboxDownload(response: Response, budget: { remaining: number }, signal: AbortSignal) {
+  if (!response.body || response.status !== 200) {
+    await response.body?.cancel()
+    throw new Error('The download is unavailable. Open the share again to refresh its links.')
+  }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let length = 0
+  const limit = 'This download exceeds the 512 MiB browser limit. Download original files individually.'
+  try {
+    if (Number(response.headers.get('content-length')) > budget.remaining) throw new Error(limit)
+    for (;;) {
+      signal.throwIfAborted()
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > budget.remaining) throw new Error(limit)
+      budget.remaining -= value.byteLength
+      length += value.byteLength
+      chunks.push(value)
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {})
+    throw error
+  } finally {
+    reader.releaseLock()
+  }
+  signal.throwIfAborted()
+  const bytes = new Uint8Array(length)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
+
 export async function downloadTeraboxHls(
   source: string,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
 ): Promise<Blob> {
+  signal.throwIfAborted()
   const urls = await segmentUrls(source, signal)
-  const chunks: ArrayBuffer[] = Array.from({ length: urls.length })
+  const chunks: ArrayBuffer[] = []
+  const budget = { remaining: MAX_DOWNLOAD_BYTES }
+  const batch = new AbortController()
+  const pending = AbortSignal.any([signal, batch.signal])
   let cursor = 0
   let done = 0
-  let bytes = 0
   progress(0, urls.length)
 
   async function worker() {
     while (cursor < urls.length) {
-      signal.throwIfAborted()
+      pending.throwIfAborted()
       const index = cursor++
-      const response = await fetch(urls[index], { signal, redirect: 'error' })
-      if (!response.ok) throw new Error(`Could not download segment ${index + 1}.`)
-      const chunk = await response.arrayBuffer()
-      const packet = new Uint8Array(chunk)
+      const response = await fetch(urls[index], { signal: pending, redirect: 'error' })
+      const packet = await readTeraboxDownload(response, budget, pending)
       if (packet[0] !== 0x47 || packet.length % 188 !== 0 || (packet.length > 188 && packet[188] !== 0x47)) {
-        throw new Error('This stream does not contain MPEG transport stream segments. Use the direct link if available.')
+        throw new Error('This stream does not contain MPEG transport stream segments. Use the original file if available.')
       }
-      bytes += chunk.byteLength
-      if (bytes > MAX_DOWNLOAD_BYTES) {
-        throw new Error('The video exceeds the browser download limit of 512 MiB. Use the direct link if available.')
-      }
-      chunks[index] = chunk
+      chunks[index] = packet.buffer
       progress(++done, urls.length)
     }
   }
+  try {
+    await Promise.all(Array.from({ length: Math.min(SEGMENT_CONCURRENCY, urls.length) }, worker))
+    signal.throwIfAborted()
+    return new Blob(chunks, { type: 'video/mp2t' })
+  } finally {
+    batch.abort()
+  }
+}
 
-  await Promise.all(Array.from({ length: Math.min(SEGMENT_CONCURRENCY, urls.length) }, worker))
-  return new Blob(chunks, { type: 'video/mp2t' })
+export async function remuxTsToMp4(
+  tsBlob: Blob,
+  signal: AbortSignal,
+): Promise<{ blob: Blob; extension: '.mp4' | '.ts' }> {
+  signal.throwIfAborted()
+  const fallback = { blob: tsBlob, extension: '.ts' as const }
+  try {
+    const { Input, Output, Conversion, MPEG_TS, BlobSource, Mp4OutputFormat, BufferTarget } = await import('mediabunny')
+    signal.throwIfAborted()
+    const input = new Input({ source: new BlobSource(tsBlob), formats: [MPEG_TS] })
+    try {
+      const target = new BufferTarget()
+      const output = new Output({ format: new Mp4OutputFormat(), target })
+      const conversion = await Conversion.init({ input, output, showWarnings: false })
+      signal.throwIfAborted()
+      if (!conversion.isValid || conversion.discardedTracks.length || !conversion.utilizedTracks.some(t => t.isVideoTrack())) {
+        return fallback
+      }
+      const cancel = () => { void conversion.cancel().catch(() => {}) }
+      signal.addEventListener('abort', cancel, { once: true })
+      try {
+        await conversion.execute()
+        signal.throwIfAborted()
+        if (target.buffer?.byteLength) {
+          return { blob: new Blob([target.buffer], { type: 'video/mp4' }), extension: '.mp4' }
+        }
+      } finally {
+        signal.removeEventListener('abort', cancel)
+      }
+    } finally {
+      input.dispose()
+    }
+  } catch {
+    signal.throwIfAborted()
+  }
+  return fallback
+}
+
+export async function downloadTeraboxMp4(
+  source: string,
+  signal: AbortSignal,
+  progress: (done: number, total: number) => void,
+  onStage?: (stage: HlsDownloadStage) => void,
+): Promise<{ blob: Blob; extension: '.mp4' | '.ts' }> {
+  onStage?.('playlist')
+  const tsBlob = await downloadTeraboxHls(source, signal, (done, total) => {
+    onStage?.('segments')
+    progress(done, total)
+  })
+  onStage?.('packaging')
+  return remuxTsToMp4(tsBlob, signal)
 }

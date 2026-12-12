@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import { spawn, execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
+import JSZip from 'jszip'
+import { chromium } from 'playwright-core'
+
+async function startApp(t) {
+  const listener = createServer().listen(0, '127.0.0.1')
+  await once(listener, 'listening')
+  const { port } = listener.address()
+  await new Promise(resolve => listener.close(resolve))
+  const origin = 'http://127.0.0.1:' + port
+  const app = spawn(process.execPath, ['--import', './tests/fixtures/terabox-browser.mjs', '.output/server/index.mjs'], {
+    env: {
+      ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
+      TERABOX_COOKIE: 'ndus=fixture', TERABOX_WORKER_URL: '', TERABOX_WORKER_TOKEN: '',
+    },
+    stdio: 'inherit',
+  })
+  t.after(() => app.kill())
+  for (let i = 0; i < 100 && app.exitCode === null; i++) {
+    try {
+      if ((await fetch(origin, { method: 'HEAD', signal: AbortSignal.timeout(1500) })).ok) return origin
+    } catch {
+      // Wait for the production server.
+    }
+    await setTimeout(100)
+  }
+  throw new Error('Build the app and install FFmpeg before running the browser test.')
+}
+
+test('TeraBox browser journey with local TeraBox and CDN fixtures', { timeout: 90_000 }, async t => {
+  const origin = await startApp(t)
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
+  page.setDefaultTimeout(12_000)
+  const errors = []
+  page.on('pageerror', err => errors.push(err.message))
+  await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+  await page.goto(origin + '/d/terabox', { waitUntil: 'networkidle' })
+  const input = page.locator('#terabox-share-url')
+  const share = 'https://dubox.com/s/1Locked'
+  await input.fill(share)
+  await input.press('Enter')
+  const password = page.locator('#terabox-passcode')
+  await password.waitFor()
+  await password.fill('wrong')
+  await password.press('Enter')
+  await page.getByText('Incorrect extraction code.', { exact: false }).waitFor()
+  await password.fill('abc2')
+  await page.click('#terabox-unlock')
+  const video = page.locator('video')
+  const quality = page.locator('#terabox-quality-select')
+  await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0)
+  assert.equal(await quality.locator('option:checked').innerText(), '720p')
+  await video.evaluate(element => { element.pause(); element.currentTime = 2 })
+  await quality.selectOption({ label: '480p' })
+  await page.waitForFunction(() => {
+    const el = document.querySelector('video')
+    return el.readyState >= 2 && el.paused && el.currentTime >= 1.9
+  })
+  await quality.selectOption({ label: '1080p' })
+  await page.waitForFunction(() => document.querySelector('#terabox-quality-select option:checked')?.textContent === '720p')
+  await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
+  const download = async selector => {
+    const pending = page.waitForEvent('download')
+    await page.click(selector)
+    return pending
+  }
+  const movie = await download('#terabox-file-download')
+  assert.equal(movie.suggestedFilename(), 'lesson.mp4')
+  const streams = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name', '-of', 'json', await movie.path()])
+  assert.deepEqual(JSON.parse(streams).streams.map(s => s.codec_name).sort(), ['aac', 'h264'])
+  const original = await download('#terabox-file-direct-download')
+  assert.equal(original.suggestedFilename(), 'lesson.mp4')
+  await page.click('#terabox-bookmark')
+  await page.click('#terabox-clear-history')
+  assert.equal(await page.locator('#terabox-history-0').count(), 1)
+  await page.fill('#terabox-filter', 'notes')
+  await page.selectOption('#terabox-sort', 'size')
+  await page.check('#terabox-select-1')
+  await page.check('#terabox-select-2')
+  await page.fill('#terabox-filter', '')
+  assert.equal(await page.locator('#terabox-select-3').isDisabled(), true)
+  const blockSegment = '**/api/terabox/segment?*'
+  await page.route(blockSegment, () => {})
+  const pending = page.waitForRequest(blockSegment)
+  await page.click('#terabox-zip-selected')
+  await pending
+  await page.click('#terabox-cancel-download')
+  await page.unroute(blockSegment)
+  const zip = await download('#terabox-zip-selected')
+  const extracted = await JSZip.loadAsync(await readFile(await zip.path()))
+  assert.equal(await extracted.file('notes/a.txt').async('string'), 'one')
+  assert.equal(await extracted.file('notes/a (2).txt').async('string'), 'two')
+  const all = await download('#terabox-zip-all')
+  const allFiles = await JSZip.loadAsync(await readFile(await all.path()))
+  assert.ok(allFiles.file('lesson.mp4'))
+  assert.ok(allFiles.file('photo.png'))
+  assert.equal(allFiles.file('stream.mp4'), null)
+  await page.click('#terabox-file-5')
+  await page.waitForFunction(() => document.querySelector('img[alt="photo.png"]')?.naturalWidth === 1)
+  await page.setViewportSize({ width: 375, height: 820 })
+  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
+  await input.fill('https://dubox.com/s/1Other')
+  await input.press('Enter')
+  await page.locator('h2').filter({ hasText: 'public.txt' }).waitFor()
+  await page.click('#terabox-history-0')
+  await password.waitFor()
+  await input.fill(share + '?pwd=abc2&token=private#secret')
+  await input.press('Enter')
+  await video.waitFor()
+  await page.click('#terabox-share-copy')
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), share)
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /abc2|token=private|#secret/)
+  assert.deepEqual(errors, [])
+})

@@ -165,16 +165,28 @@ test('public playback selects full sources, renews, seeks and identifies preview
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > 3600.2)
   const oldHandle = await choice.getAttribute('value')
   const refresh = page.waitForRequest(req => req.url().endsWith('/api/terabox/resolve') && req.postDataJSON().refresh)
-  await page.clock.setFixedTime(Date.now() + 31 * 60_000)
+  const before = await video.evaluate(v => v.currentTime)
+  await page.clock.setSystemTime(Date.now() + 31 * 60_000)
   await refresh
-  await page.waitForFunction(old => {
+  // A pending seek can expose its target before Chrome decodes the new source.
+  await page.waitForFunction(({ old, before }) => {
     const v = document.querySelector('video')
     return document.querySelector('#terabox-quality-select')?.value !== old &&
-      v.readyState >= 2 && v.currentTime > 3600 && !v.paused
-  }, oldHandle)
+      !v.seeking && !v.paused && v.readyState >= 3 && v.currentTime > before + 0.5
+  }, { old: oldHandle, before })
   assert.equal(await choice.innerText(), '480p')
-  await video.evaluate(v => { v.currentTime = v.duration - 2 })
-  await page.waitForFunction(() => document.querySelector('video')?.ended)
+  await video.evaluate(v => { v.currentTime = v.duration - 4 })
+  try {
+    await page.waitForFunction(() => document.querySelector('video')?.ended)
+  } catch (error) {
+    const state = await video.evaluate(v => ({
+      position: v.currentTime, duration: v.duration, seeking: v.seeking,
+      ready: v.readyState, paused: v.paused, error: v.error?.code,
+      buffered: Array.from({ length: v.buffered.length }, (_, i) => [v.buffered.start(i), v.buffered.end(i)]),
+    }))
+    throw new Error('Expected playback through the final frame ' + JSON.stringify(state), { cause: error })
+  }
+  assert.ok(await video.evaluate(v => v.currentTime > 7199))
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await open('Preview')
   await notice.waitFor()

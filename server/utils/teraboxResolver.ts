@@ -4,12 +4,12 @@ import { parseTeraboxShare, TERABOX_CODE } from '~/utils/teraboxShare'
 import { isTrustedTeraboxUrl } from './teraboxHosts'
 import {
   asRecord, cookiePool, fetchProviderJson, id, isDirectory, MAX_FOLDER_DEPTH,
-  MAX_SHARE_FILES, PasswordRequired, requiresCode, resolveSession, text, VIDEO_EXTENSION,
+  MAX_SHARE_FILES, PasswordRequired, publicShareFiles, requiresCode, resolveSession, text, VIDEO_EXTENSION,
   type ProviderItem,
 } from '../lib/teraboxSession'
 import { providerUrl, workerRequest } from '../lib/teraboxWorker'
 
-type Source = 'direct-cookie' | 'cf-worker' | 'hnn-worker' | 'apisku'
+type Source = 'direct-cookie' | 'cf-worker' | 'hnn-worker' | 'apisku' | 'public-page'
 
 export type TeraboxFileCategory = 'video' | 'image' | 'audio' | 'pdf' | 'archive' | 'file'
 
@@ -96,7 +96,7 @@ function normalizeFile(
   if (!rawM3u8Url && validQualities.length) {
     rawM3u8Url = validQualities.find(q => q.label === '720p')?.rawM3u8Url ?? validQualities[0].rawM3u8Url
   }
-  if (!rawM3u8Url && !directDownloadUrl) return null
+  if (!rawM3u8Url && !directDownloadUrl && source !== 'public-page') return null
 
   const filename = text(item.server_filename, item.file_name, item.filename, item.name) ?? 'TeraBox file'
   const size = Number(item.size_bytes ?? item.size ?? 0)
@@ -236,14 +236,23 @@ export async function resolveTeraboxLink(inputUrl: string, passwordInput?: strin
   if (process.env.TERABOX_WORKER_URL?.trim()) {
     providers.push(() => resolveWithCustomWorker(share.url, share.surl, password, deadline))
   }
-  if (!password || (process.env.HNN_WORKER_API_URL?.trim() && process.env.TERABOX_ALLOW_HNN_PASSWORD === 'true')) {
+  const publicProviders = process.env.TERABOX_PUBLIC_PROVIDERS !== 'false'
+  const allowCode = process.env.HNN_WORKER_API_URL?.trim() && process.env.TERABOX_ALLOW_HNN_PASSWORD === 'true'
+  if (publicProviders && (!password || allowCode)) {
     providers.push(() => resolveWithHnnWorker(share.surl, password, AbortSignal.any([deadline, AbortSignal.timeout(15_500)])))
   }
   if (!password) {
     const cached = cache.get(share.url)
     if (cached && cached.expires > Date.now()) return cached.files
     cache.delete(share.url)
-    providers.push(() => resolveWithApisku(share.url, deadline))
+    if (publicProviders) providers.push(() => resolveWithApisku(share.url, deadline))
+    providers.push(async () => {
+      const entries = await publicShareFiles(share.surl, deadline)
+      return entries.flatMap(item => {
+        const file = normalizeFile(item, 'public-page', undefined, item.dlink)
+        return file ? [file] : []
+      })
+    })
   }
   if (!providers.length) {
     throw new TeraboxResolveError(503, 'Protected shares require a configured TeraBox session or private worker.')
@@ -254,7 +263,7 @@ export async function resolveTeraboxLink(inputUrl: string, passwordInput?: strin
     try {
       const files = await resolve()
       if (!files.length) continue
-      if (password || files[0].cookie || files[0].mediaTicket) return files
+      if (password || files[0].cookie || files[0].mediaTicket || files[0].source === 'public-page') return files
       return storeCache(share.url, files)
     } catch (error) {
       if (error instanceof PasswordRequired) {

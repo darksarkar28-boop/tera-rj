@@ -131,7 +131,7 @@ export async function resolveSession(
       if (!dir) throw error
       return {} as ProviderItem
     })
-    if (requiresCode(list) || Number(list.errno) === 105) throw new PasswordRequired()
+    if (requiresCode(list)) throw new PasswordRequired()
     if (Number(list.errno) !== 0 || !Array.isArray(list.list)) continue
     shareid ||= id(list.share_id ?? list.shareid)
     uk ||= id(list.uk)
@@ -169,4 +169,20 @@ export async function resolveSession(
     }
   }
   return { files, cookie: headers.Cookie }
+}
+
+export async function publicShareFiles(surl: string, deadline: AbortSignal): Promise<ProviderItem[]> {
+  const page = new URL('https://www.1024tera.com/sharing/link')
+  page.searchParams.set('surl', surl)
+  const response = await providerRequest(page, deadline, { credentials: 'omit' }, 15_000)
+  const html = await readProviderBody(response)
+  const script = html.match(/<script\b[^>]*>\s*window\.__INITIAL_STATE__\s*=\s*([^<]+?)\s*;?\s*<\/script>/i)
+  if (!script) return []
+  const state = asRecord(JSON.parse(script[1]))
+  const share = asRecord(asRecord(state.pinia).share)
+  const info = asRecord(share.shareInfo)
+  if (requiresCode(info)) throw new PasswordRequired()
+  if (Number(info.errno) !== 0 || (info.surl !== surl && info.surl !== '1' + surl)) return []
+  const list = Array.isArray(share.initialFiles) && share.initialFiles.length ? share.initialFiles : [info.fileInfo]
+  return list.slice(0, MAX_SHARE_FILES).map(asRecord).filter(file => text(file.server_filename) && !isDirectory(file))
 }

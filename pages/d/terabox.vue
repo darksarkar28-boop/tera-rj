@@ -295,6 +295,18 @@ onBeforeUnmount(clearResults)
         </div>
       </div>
 
+      <div v-if="!activeStreamUrl && !activeFile.downloadUrl" class="space-y-2 text-sm text-[var(--text-secondary)]" role="status">
+        <p>{{ text('TeraBox listed this file without a playable or downloadable link.', 'TeraBox menampilkan berkas ini tanpa tautan putar atau unduhan.') }}</p>
+        <a
+          id="terabox-open-original"
+          :href="inputUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-block font-medium text-[var(--text-primary)] underline underline-offset-4"
+        >
+          {{ text('Open on TeraBox', 'Buka di TeraBox') }}
+        </a>
+      </div>
       <video
         v-if="canPlay(activeFile)"
         ref="video"
@@ -396,7 +408,7 @@ onBeforeUnmount(clearResults)
             </Button>
           </div>
         </div>
-        <p v-if="originals.length < files.length" class="text-xs text-[var(--text-secondary)]">
+        <p v-if="originals.length && originals.length < files.length" class="text-xs text-[var(--text-secondary)]">
           {{ text('ZIP includes files with an original download only. Download streamed videos separately.', 'ZIP hanya berisi berkas dengan tautan asli. Unduh video streaming secara terpisah.') }}
         </p>
         <p v-if="!filteredFiles.length" role="status" class="text-sm text-[var(--text-secondary)]">

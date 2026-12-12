@@ -227,7 +227,7 @@ Open [the local player](http://localhost:3000/d/terabox) or paste a single share
 
 | Setup | What to configure |
 | --- | --- |
-| Public links | No credentials are required. If configured sessions and the private Worker return no files, the server sends the public share identifier to HNN, then the clean link to apisku. Public services may be unavailable. |
+| Public links | No credentials are required. If configured sessions and the private Worker return no files, the server sends the public share identifier to HNN, then the clean link to apisku. Set `TERABOX_PUBLIC_PROVIDERS=false` to skip both services. If no provider returns media, the player checks the official public page. A file listed without a media URL offers **Open on TeraBox** instead of a broken download. |
 | Protected links | Set `TERABOX_COOKIE` in the server environment to a current session you control, such as `ndus=YOUR_SESSION`. Separate multiple sessions with commas. Alternatively configure the private Worker below. Restart Nuxt after changing environment variables. |
 | Private HNN | For a trusted self-hosted instance only, set `HNN_WORKER_API_URL` and `TERABOX_ALLOW_HNN_PASSWORD=true`. HNN uses a query string for the code. Disable request URL logging upstream. Default public providers never receive submitted codes. |
 

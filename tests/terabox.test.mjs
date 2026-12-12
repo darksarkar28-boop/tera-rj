@@ -97,10 +97,21 @@ function installMediaFixture() {
   const originalFetch = globalThis.fetch
   globalThis.fetch = async (input, options) => {
     const url = new URL(input instanceof Request ? input.url : input)
+    if (url.origin === 'https://www.1024tera.com') {
+      if (new Headers(options.headers).has('cookie') || options.credentials !== 'omit') {
+        return new Response('', { status: 403 })
+      }
+      const share = {
+        shareInfo: { surl: 'publicOnly', errno: 0 },
+        initialFiles: [{ server_filename: 'preview.mkv', size: 1234, dlink: '' }],
+      }
+      return new Response('<script>window.__INITIAL_STATE__ = ' + JSON.stringify({ pinia: { share } }) + ';</script>')
+    }
     if (url.origin === 'https://www.1024terabox.com') {
       const headers = new Headers(options.headers)
       const cookie = headers.get('cookie')
       if (url.pathname === '/sharing/link') {
+        if (url.searchParams.get('surl') === 'publicOnly') return new Response('jsToken="PUBLIC"')
         if (url.searchParams.get('surl') !== 'session') return new Response('')
         return new Response('fn%28%22abc123%22%29')
       }
@@ -108,6 +119,7 @@ function installMediaFixture() {
         if (String(options.body) !== 'pwd=a1b2') return Response.json({ errno: -9 })
         return Response.json({ errno: 0, randsk: 'approved' })
       }
+      if (url.searchParams.get('shorturl') === '1publicOnly') return Response.json({ errno: 105 })
       if (cookie !== 'ndus=fake; BDCLND=approved') return Response.json({ errno: -9 })
       if (url.pathname === '/share/list') {
         if (url.searchParams.get('dir') === '/nested') {
@@ -190,6 +202,7 @@ async function startServer(overrides = {}) {
       APISKU_API_URL: `${mockUrl}/apisku`,
       TERABOX_COOKIE: 'ndus=fake',
       TERABOX_WORKER_TOKEN: 'local-fixture',
+      TERABOX_PUBLIC_PROVIDERS: 'true',
       TERABOX_ALLOW_HNN_PASSWORD: 'true',
       COOKIE_JSON: '',
       NDUS_COOKIE: '',
@@ -409,5 +422,21 @@ test('default provider settings never forward submitted codes to public fallback
   const response = await resolveShare(lockedShare + '?pwd=a1b2', undefined, origin)
   assert.equal(response.status, 503)
   assert.doesNotMatch(await response.text(), /a1b2/)
+  assert.equal(calls.length, previous)
+})
+
+test('105 alone falls through to official metadata without cookies, invented streams or a code prompt', async () => {
+  const origin = await startServer({ TERABOX_WORKER_URL: '', TERABOX_PUBLIC_PROVIDERS: 'false' })
+  const previous = calls.length
+  for (const url of ['https://1024terabox.com/s/1publicOnly', 'https://www.1024tera.com/sharing/link?surl=publicOnly']) {
+    const response = await resolveShare(url, undefined, origin)
+    assert.equal(response.status, 200)
+    const { files } = await response.json()
+    assert.deepEqual(files, [{
+      filename: 'preview.mkv', size: 1234, source: 'public-page', category: 'video', isVideo: true,
+    }])
+  }
+  const wrongPage = await resolveShare('https://dubox.com/s/1different', undefined, origin)
+  assert.equal(wrongPage.status, 502)
   assert.equal(calls.length, previous)
 })

@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
         const previewUrl = direct && (
           (category === 'image' && !INLINE_SVG.test(filename)) || category === 'audio' || category === 'pdf'
         ) ? teraboxMediaUrl(direct, 'segment', { ...session, preview: category }) : undefined
-        if (!streamUrl && !downloadUrl) return []
+        if (!streamUrl && !downloadUrl && source !== 'public-page') return []
         return [{
           filename,
           path,

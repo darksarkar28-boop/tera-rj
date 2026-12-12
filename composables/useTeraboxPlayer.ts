@@ -1,5 +1,5 @@
 import type Hls from 'hls.js'
-import type { RenewTeraboxFile, TeraboxFile } from '~/types/terabox'
+import type { FindPublicVideo, RenewTeraboxFile, TeraboxFile } from '~/types/terabox'
 import { teraboxMediaUrl, teraboxPlaylist } from '~/utils/teraboxHls'
 import { isShorterThanSource, RENEW_AFTER_MS, renewedStream, streamOptions } from '~/utils/teraboxPlayback'
 
@@ -20,11 +20,29 @@ function originalDuration(url: string, signal: AbortSignal) {
   })
 }
 
-export function useTeraboxPlayer(renew: RenewTeraboxFile) {
+async function longerSource(file: TeraboxFile, skip: Set<string>, duration: number, signal: AbortSignal) {
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(5000)])
+  for (const url of streamOptions(file)) {
+    if (skip.has(url) || timeout.aborted) continue
+    try {
+      const seconds = url
+        ? (await teraboxPlaylist(url, timeout, undefined, true)).duration
+        : await originalDuration(file.playbackUrl!, timeout)
+      if (!timeout.aborted && seconds && Number.isFinite(seconds) && !isShorterThanSource(seconds, file.duration)
+        && (duration === 0 || isShorterThanSource(duration, seconds))) return { url, seconds }
+    } catch {
+      // Try the next accessible source.
+    }
+  }
+}
+
+export function useTeraboxPlayer(renew: RenewTeraboxFile, findPublic: FindPublicVideo) {
   const video = ref<HTMLVideoElement | null>(null)
   const activeFile = ref<TeraboxFile | null>(null)
   const activeStreamUrl = ref('')
   const playbackError = ref(false)
+  const needsPlay = ref(false)
+  const mediaInfo = ref({ width: 0, height: 0, duration: 0 })
   const previewOnly = ref(false)
   const unconfirmedClip = ref(false)
   const checking = ref(false)
@@ -33,13 +51,15 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
   let player: Hls | undefined
   let playback: AbortController | undefined
   let lastRenewal = 0
+  let checkedPublic = false
   let previewSource: string | undefined
 
   function stopPlayback() {
     playback?.abort()
     player?.destroy()
     player = undefined
-    checking.value = renewing.value = false
+    checking.value = renewing.value = needsPlay.value = false
+    mediaInfo.value = { width: 0, height: 0, duration: 0 }
     const element = video.value
     if (element?.hasAttribute('src')) {
       element.pause()
@@ -66,12 +86,37 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
     const element = video.value
     if (!element || signal.aborted) return
 
-    function fallback() {
+    async function tryPublic(duration: number) {
+      if (checkedPublic || signal.aborted || preview) return false
+      checkedPublic = true
+      try {
+        const other = await findPublic(file, signal)
+        if (!other || signal.aborted) return false
+        const expected = Math.max(file.duration ?? 0, other.duration ?? 0)
+        const result = await longerSource({ ...other, duration: expected }, new Set(), duration, signal)
+        if (!result || signal.aborted) return false
+        Object.assign(file, other, {
+          path: other.path, fileKey: other.fileKey, duration: result.seconds, preview: false,
+          streamUrl: other.streamUrl, qualities: other.qualities, playbackUrl: other.playbackUrl,
+          downloadUrl: other.downloadUrl,
+        })
+        failed.clear()
+        previewSource = undefined
+        void play(file, result.url, resumeTime, autoPlay)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    async function fallback() {
       if (signal.aborted || !element) return
       failed.add(stream)
       const next = streamOptions(file).find(url => !failed.has(url))
       if (next !== undefined) {
         void play(file, next, element.currentTime || resumeTime, element.readyState ? !element.paused : autoPlay)
+      } else if (await tryPublic(previewSource !== undefined ? 30 : 0) || signal.aborted) {
+        return
       } else if (!preview && previewSource !== undefined) {
         void play(file, previewSource, 0, autoPlay, true)
       } else {
@@ -112,10 +157,20 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
       if (!element.paused && !preview && !checking.value) void refresh()
     }
     element.addEventListener('timeupdate', onPlayback, { signal })
-    element.addEventListener('play', onPlayback, { signal })
+    element.addEventListener('play', () => {
+      needsPlay.value = false
+      onPlayback()
+    }, { signal })
+
+    const updateInfo = () => {
+      mediaInfo.value = { width: element.videoWidth, height: element.videoHeight, duration: element.duration }
+    }
+    element.addEventListener('resize', updateInfo, { signal })
+    element.addEventListener('durationchange', updateInfo, { signal })
 
     async function onMetadata() {
       if (!element || signal.aborted) return
+      updateInfo()
       const duration = element.duration
       if (!preview) {
         const flagged = file.preview && Boolean(stream || !file.streamUrl)
@@ -126,35 +181,28 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
           failed.add(stream)
           const next = streamOptions(file).find(url => !failed.has(url))
           if (next !== undefined) return void play(file, next, resumeTime, autoPlay)
+          if (await tryPublic(duration) || signal.aborted) return
           previewOnly.value = true
         } else if (!file.duration && Math.abs(duration - 30) <= 1) {
-          // Confirm against another source before switching.
-          const timeout = AbortSignal.any([signal, AbortSignal.timeout(5000)])
-          for (const url of streamOptions(file).reverse()) {
-            if (url === stream || failed.has(url) || timeout.aborted) continue
-            try {
-              const otherDuration = url
-                ? (await teraboxPlaylist(url, timeout)).duration
-                : await originalDuration(file.playbackUrl!, timeout)
-              if (signal.aborted) return
-              if (otherDuration && Number.isFinite(otherDuration) && isShorterThanSource(duration, otherDuration)) {
-                file.duration = otherDuration
-                failed.add(stream)
-                previewSource = stream
-                if (!stream) file.downloadUrl = undefined
-                return void play(file, url, resumeTime, autoPlay)
-              }
-            } catch {
-              // Keep a playable short video.
-            }
+          const result = await longerSource(file, new Set([...failed, stream]), duration, signal)
+          if (signal.aborted) return
+          if (result) {
+            file.duration = result.seconds
+            failed.add(stream)
+            previewSource = stream
+            if (!stream) file.downloadUrl = undefined
+            return void play(file, result.url, resumeTime, autoPlay)
           }
+          if (await tryPublic(duration)) return
           if (!signal.aborted) unconfirmedClip.value = true
         }
       }
       if (signal.aborted) return
       checking.value = false
       if (!previewOnly.value && resumeTime > 0 && Number.isFinite(resumeTime)) element.currentTime = resumeTime
-      if (autoPlay) void element.play().catch(() => {})
+      if (autoPlay) void element.play().catch(() => {
+        if (!signal.aborted && element?.paused) needsPlay.value = true
+      })
     }
     element.addEventListener('loadedmetadata', onMetadata, { once: true, signal })
 
@@ -189,6 +237,7 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
   function selectFile(file: TeraboxFile) {
     failed.clear()
     lastRenewal = 0
+    checkedPublic = false
     previewSource = undefined
     activeFile.value = file
     void play(file, streamOptions(file)[0] ?? '')
@@ -212,6 +261,6 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile) {
 
   return {
     video, activeFile, activeStreamUrl, playbackError, canPlay, selectFile, onQualityChange,
-    resetPlayer, previewOnly, unconfirmedClip, checking, renewing,
+    resetPlayer, previewOnly, unconfirmedClip, checking, renewing, needsPlay, mediaInfo,
   }
 }

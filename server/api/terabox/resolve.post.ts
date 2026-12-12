@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 429, statusMessage: 'Too many share resolutions. Try again shortly.' })
   }
 
-  const body = await readBody<{ url?: string; password?: string; refresh?: boolean }>(event)
+  const body = await readBody<{ url?: string; password?: string; refresh?: boolean; officialOnly?: boolean }>(event)
   if (typeof body?.url !== 'string' || !body.url.trim() || body.url.length > 2048) {
     throw createError({ statusCode: 400, statusMessage: 'Enter a valid TeraBox share URL' })
   }
@@ -19,9 +19,12 @@ export default defineEventHandler(async (event) => {
   if (body.password !== undefined && (typeof body.password !== 'string' || body.password.length > 16)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid extraction code.' })
   }
+  if (body.officialOnly !== undefined && typeof body.officialOnly !== 'boolean') {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid public lookup option.' })
+  }
 
   try {
-    const files = await resolveTeraboxLink(body.url, body.password, body.refresh === true)
+    const files = await resolveTeraboxLink(body.url, body.password, body.refresh === true, body.officialOnly === true)
     return {
       files: files.flatMap((file) => {
         const { filename, path, category, size, isVideo, source } = file

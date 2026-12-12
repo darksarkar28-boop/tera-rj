@@ -1,7 +1,8 @@
 import type { RenewTeraboxFile, TeraboxFile } from '~/types/terabox'
 import {
-  downloadTeraboxMp4, MAX_DOWNLOAD_BYTES, readTeraboxDownload, saveTeraboxStream, teraboxMediaUrl, type HlsDownloadStage,
+  MAX_DOWNLOAD_BYTES, readTeraboxDownload, saveTeraboxStream, teraboxMediaUrl, type HlsDownloadStage,
 } from '~/utils/teraboxHls'
+import { exportTeraboxMp4 } from '~/utils/teraboxMp4'
 import { packageTeraboxZip, safeZipEntryPath } from '~/utils/teraboxZip'
 import { RENEW_AFTER_MS, renewedStream } from '~/utils/teraboxPlayback'
 
@@ -20,12 +21,15 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
   const downloadStage = ref<HlsDownloadStage | 'zip'>('playlist')
   const downloadProgress = ref<{ done: number; total: number } | null>(null)
   const downloadError = ref('')
+  const downloadName = ref('')
+  const downloadedBytes = ref(0)
+  const savedExport = ref<{ filename: string; size: number } | null>(null)
   const usedTsFallback = ref(false)
   const canSaveToDisk = ref(false)
   const writingToDisk = ref(false)
   const paused = ref(false)
   const interrupted = ref(false)
-  let resume: (() => void) | undefined
+  const resume = new Set<() => void>()
   onMounted(() => {
     canSaveToDisk.value = window.isSecureContext && 'showSaveFilePicker' in window
   })
@@ -34,13 +38,13 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
     paused.value = !paused.value
     if (!paused.value) {
       interrupted.value = false
-      resume?.()
+      for (const finish of resume) finish()
     }
   }
 
   function resetDiskState() {
     writingToDisk.value = paused.value = interrupted.value = false
-    resume = undefined
+    resume.clear()
   }
   let request: AbortController | undefined
 
@@ -51,6 +55,9 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
     isDownloading.value = false
     downloadProgress.value = null
     downloadError.value = ''
+    savedExport.value = null
+    downloadedBytes.value = 0
+    downloadName.value = ''
     usedTsFallback.value = false
   }
 
@@ -60,6 +67,9 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
     request = controller
     isDownloading.value = true
     downloadError.value = ''
+    savedExport.value = null
+    downloadedBytes.value = 0
+    downloadName.value = ''
     usedTsFallback.value = false
     downloadStage.value = stage
     try {
@@ -78,8 +88,9 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
     }
   }
 
-  function downloadFile(file: TeraboxFile, stream = '', saveToDisk = false, duration?: number) {
+  function downloadFile(file: TeraboxFile, stream = '', diskFormat: false | 'mp4' | 'ts' = false, duration?: number) {
     return runDownload('playlist', async signal => {
+      downloadName.value = file.filename
       let current = file
       let source = stream
       async function refresh() {
@@ -97,48 +108,61 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
         saveFile(current.downloadUrl, file.filename)
         return
       }
-      function progress(done: number, total: number) {
+      function progress(done: number, total: number, bytes = 0) {
         if (signal.aborted) return
+        downloadedBytes.value = bytes
         downloadStage.value = 'segments'
         downloadProgress.value = { done, total }
       }
-      const expected = Math.max(file.duration ?? 0, duration && Number.isFinite(duration) ? duration : 0) || undefined
-      if (saveToDisk) {
+
+      async function waitForResume(offline: boolean) {
+        signal.throwIfAborted()
+        if (offline) interrupted.value = paused.value = true
+        if (!paused.value) return
+        await new Promise<void>(resolve => {
+          const finish = () => {
+            signal.removeEventListener('abort', finish)
+            resume.delete(finish)
+            resolve()
+          }
+          resume.add(finish)
+          signal.addEventListener('abort', finish, { once: true })
+        })
+      }
+
+      const base = file.filename.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, '') || 'video'
+      let handle: FileSystemFileHandle | undefined
+      if (diskFormat) {
         const host = window as Window & { showSaveFilePicker?: SavePicker }
         if (!host.showSaveFilePicker) throw new Error('Disk streaming is unavailable in this browser.')
-        const handle = await host.showSaveFilePicker({
-          suggestedName: file.filename.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, '') + '.ts',
-        })
+        handle = await host.showSaveFilePicker({ suggestedName: base + '.' + diskFormat })
         signal.throwIfAborted()
-        if (expired) await refresh()
-        writingToDisk.value = true
-        const writer = await handle.createWritable()
-        await saveTeraboxStream({
-          writer, source, signal, duration: expected, progress, renew: refresh,
-          async waitForResume(offline) {
-            signal.throwIfAborted()
-            if (offline) interrupted.value = paused.value = true
-            if (!paused.value) return
-            await new Promise<void>(resolve => {
-              const finish = () => {
-                signal.removeEventListener('abort', finish)
-                resume = undefined
-                resolve()
-              }
-              resume = finish
-              signal.addEventListener('abort', finish, { once: true })
-            })
-          },
-        })
-        return
       }
       if (expired) await refresh()
-      const { blob, extension } = await downloadTeraboxMp4(source, signal, progress, stage => {
-        if (!signal.aborted) downloadStage.value = stage
-      }, expected)
+      const expected = Math.max(current.duration ?? 0, duration && Number.isFinite(duration) ? duration : 0) || undefined
+      const options = { source, signal, duration: expected, progress, renew: refresh, waitForResume }
+      const writer = await handle?.createWritable()
+      if (!signal.aborted) writingToDisk.value = Boolean(writer)
+      if (writer && diskFormat === 'ts') {
+        await saveTeraboxStream({ ...options, writer })
+        if (!signal.aborted) savedExport.value = { filename: handle?.name || base + '.ts', size: downloadedBytes.value }
+        return
+      }
+      let outputSize = 0
+      const result = await exportTeraboxMp4({
+        ...options, writer,
+        onStage(stage) { if (!signal.aborted) downloadStage.value = stage },
+        onOutput(size) { outputSize = size },
+      })
       signal.throwIfAborted()
-      usedTsFallback.value = extension === '.ts'
-      saveFile(blob, file.filename.replace(/\.[^.]+$/, '') + extension)
+      if (result) {
+        const { blob, extension } = result
+        usedTsFallback.value = extension === '.ts'
+        saveFile(blob, base + extension)
+        savedExport.value = { filename: base + extension, size: blob.size }
+      } else {
+        savedExport.value = { filename: handle?.name || base + '.mp4', size: outputSize }
+      }
     })
   }
 
@@ -169,7 +193,7 @@ export function useTeraboxDownloads(renew: RenewTeraboxFile) {
   }
 
   return {
-    isDownloading, downloadStage, downloadProgress, downloadError, usedTsFallback,
+    isDownloading, downloadStage, downloadProgress, downloadError, usedTsFallback, downloadName, downloadedBytes, savedExport,
     cancelDownload, downloadFile, downloadZip, canSaveToDisk, writingToDisk, paused, interrupted, togglePause,
   }
 }

@@ -1,4 +1,5 @@
 export interface TeraboxFile {
+  source?: 'hnn-worker' | 'apisku' | 'public-page' | 'direct-cookie' | 'cf-worker'
   fileKey?: string
   duration?: number
   preview?: boolean
@@ -17,3 +18,4 @@ export interface TeraboxFile {
 }
 
 export type RenewTeraboxFile = (file: TeraboxFile, signal: AbortSignal) => Promise<TeraboxFile>
+export type FindPublicVideo = (file: TeraboxFile, signal: AbortSignal) => Promise<TeraboxFile | undefined>

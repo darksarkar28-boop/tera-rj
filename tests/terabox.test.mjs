@@ -468,3 +468,23 @@ test('105 alone falls through to official metadata without cookies, invented str
   assert.equal(wrongPage.status, 502)
   assert.equal(calls.length, previous)
 })
+
+test('the public recovery lookup excludes passcodes, configured sessions and other providers', async () => {
+  const origin = await startServer({ TERABOX_COOKIE: 'ndus=fixture' })
+  const previous = calls.length
+  const url = 'https://1024terabox.com/s/1publicOnly'
+  const resolve = overrides => fetch(origin + '/api/terabox/resolve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, officialOnly: true, ...overrides }),
+  })
+  for (const invalid of [{ password: 'abc2' }, { url: url + '?pwd=abc2' }, { officialOnly: 'true' }]) {
+    assert.equal((await resolve(invalid)).status, 400)
+  }
+  const response = await resolve({})
+  const { files } = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(files[0].source, 'public-page')
+  assert.equal(files[0].streamUrl, undefined)
+  assert.equal(calls.length, previous)
+})

@@ -43,7 +43,7 @@ All downloaders use a unified dashboard omnibar with auto-detection and a stream
 - **SoundCloud Downloader**: download songs, DJ mixes, podcasts, and original artwork.
 - **Facebook Downloader**: download public videos and Facebook Reels in HD/SD quality.
 - **CapCut Downloader**: download clean template videos without app watermarks or overlays.
-- **[TeraBox Player & Downloader](#terabox-player)** opens public and protected shares, browses folders, checks for short previews and renews long playback. Choose a quality, save originals, export MP4, pause large TS downloads in supported browsers or create a ZIP. Preview images, audio and PDFs and bookmark links locally.
+- **[TeraBox Player & Downloader](#terabox-player)** opens public and protected shares, browses folders, checks for short previews and renews long playback. Choose a quality, download individual originals or a ZIP, or save MP4 with audio. Supported browsers can pause large MP4 and TS saves. Preview images, audio and PDFs, share clean links and bookmark them locally.
 
 ### 2. Images and visual assets
 
@@ -223,11 +223,11 @@ Copy `.env.example` to `.env` if needed. On a container host, use the root Docke
 
 ### TeraBox player
 
-Open [the local player](http://localhost:3000/d/terabox) or paste a single share into the dashboard. Only open files you have permission to access. The app accepts a code from the link or prompts for it. **Copy link** and local history keep the share identifier and remove codes, other query parameters and fragments. **Clear recent** keeps bookmarks. Unpin a bookmark before clearing it.
+Open [the local player](http://localhost:3000/d/terabox) and choose **Play & Download**, or paste a single share into the dashboard. Only open files you have permission to access. The app accepts a code from the link or prompts for it. The first playable video starts muted. Choose **Click to play** if your browser blocks autoplay. **Share** (on supported devices), **Copy link** and local history keep the share identifier and remove codes, other query parameters and fragments. **Clear recent** keeps bookmarks. Unpin a bookmark before clearing it.
 
 | Setup | What to configure |
 | --- | --- |
-| Public links | No credentials are required. If configured sessions and the private Worker return no files, the server sends the public share identifier to HNN, then the clean link to apisku. Set `TERABOX_PUBLIC_PROVIDERS=false` to skip both services. If no provider returns media, the player checks the official public page. A file listed without a media URL offers **Open on TeraBox** instead of a broken download. |
+| Public links | Viewers need no key. If configured sessions and the private Worker return no files, the server tries the public share identifier with HNN, then the clean link with apisku, then the official public page. To use only public page data, set `TERABOX_PUBLIC_PROVIDERS=false` and leave `TERABOX_COOKIE` and `TERABOX_WORKER_URL` unset. Some public pages list files without exposing playable media. In that case, use **Open on TeraBox**. |
 | Protected links | Set `TERABOX_COOKIE` in the server environment to a current session you control, such as `ndus=YOUR_SESSION`. Separate multiple sessions with commas. Alternatively configure the private Worker below. Restart Nuxt after changing environment variables. |
 | Private HNN | For a trusted self-hosted instance only, set `HNN_WORKER_API_URL` and `TERABOX_ALLOW_HNN_PASSWORD=true`. HNN uses a query string for the code. Disable request URL logging upstream. Default public providers never receive submitted codes. |
 
@@ -235,9 +235,10 @@ Keep secrets out of the frontend, Git, and public logs. The player proxies media
 
 **Playback and exports**
 
-- When a stream fails, carries a preview flag or falls short of the reported duration, the player tries other available qualities and the original. For a clip near 30 seconds with unknown duration, the player checks alternate sources for a longer version. **Save clip** means the full length could not be verified. A confirmed preview offers **Open on TeraBox**. Full playback requires an accessible full source.
-- **Original file** downloads the provider's direct file when available. **Download MP4** fetches the selected streaming version with up to five simultaneous requests and combines the segments in playlist order. A lower bitrate can produce a smaller file at the same duration. The browser saves a `.ts` file if an MP4 export would lose tracks or conversion fails. For encrypted streams, separate audio or fragmented MP4, use the original.
-- On HTTPS or localhost in browsers with a file picker that supports direct writes, **Save large video (.ts)** writes a complete MPEG-TS playlist one segment at a time, up to 32 MiB per segment. Keep this tab open. Pause and resume between segments or cancel to discard the pending write. After a connection loss, resume when online. If links expire, the player checks the renewed playlist timing and the last written segment before continuing. Restart if the stream changes.
+- When a stream fails, carries a preview flag or falls short of the reported duration, the player tries other qualities and the original. For a clip near 30 seconds with unknown duration it checks for a longer version. If HNN or apisku cannot supply one, the player checks the official public page once for the same video, without a password or session. It requires a unique match and verifies the replacement duration. **Save clip** means the full length could not be verified. A confirmed preview offers **Open on TeraBox**. Full playback requires an accessible full source.
+- **Original file** and the individual file buttons download direct originals where available. **Download MP4** fetches the selected streaming version with up to five simultaneous segment requests. It copies the encoded tracks into MP4 without re-encoding. A lower bitrate can produce a smaller file at the same duration. The player shows source size, transferred bytes and final export size separately.
+- MP4 export supports complete, unencrypted MPEG-TS and fragmented MP4 playlists including a separate default audio track. It checks the timing of both playlists. For combined MPEG-TS in memory, the browser can save the intact `.ts` file if MP4 would lose tracks. For encrypted streams, byte ranges, discontinuities or unsupported formats, use a direct original if available.
+- On HTTPS or localhost in browsers supporting direct writes, open **Large files**. Choose **Save MP4 to disk** for supported streams or **Save TS to disk** for combined MPEG-TS. Both write incrementally with a 32 MiB limit per input segment. Keep the tab open. Pause or resume between segments, or cancel to discard the pending write. If links expire, the player checks the renewed playlist timing and compares the previous segment on each active track. Restart if the media changes.
 - Search by name or path, sort by name or size, then select files for a ZIP. **ZIP all originals** includes all direct files, even when a filter is active. Stream-only videos require a separate download. ZIP and in-memory MP4 export each have a 512 MiB input limit. Browser memory needs can be higher during packaging. Without disk streaming, use a smaller quality or the original file for large videos.
 - Images, audio and PDFs use preview links. SVGs and archives are download-only. PDF display requires a browser with a PDF viewer.
 
@@ -265,7 +266,7 @@ pnpm exec playwright-core install chromium --only-shell
 pnpm test:player
 ```
 
-The tests use local providers and generated media. They cover a genuine short video, a preview, a longer original, a two-hour stream with a simulated clock change and a 224-segment MP4 export. FFprobe checks the frame count and the audio and video durations. To verify a deployment, use a public folder and a protected link you own. Confirm a wrong code prompts again, a correct code opens the files, switching quality preserves the position, and the downloaded MP4 has sound through the end. Check the selected ZIP and reopen a bookmark. It should prompt again for the code.
+The tests use local providers and generated media. They cover pasting a share, a genuine short video, a preview, recovery from the public page, a two-hour stream with a simulated clock change and a 224-segment MP4 export. Chromium saves combined, split-audio and fragmented MP4 inputs in memory and through a browser file stream. FFprobe checks the frame count and both track durations. To verify a deployment, use a public folder and a protected link you own. Confirm a wrong code prompts again, a correct code opens the files, switching quality preserves the position, and the downloaded MP4 has sound through the end. Check the selected ZIP and reopen a bookmark. It should prompt again for the code.
 
 | Symptom | Next check |
 | --- | --- |
@@ -348,7 +349,7 @@ Semua downloader menggunakan input omnibar terpadu di dashboard dengan auto-dete
 - **SoundCloud Downloader**: unduh lagu, podcast, DJ set, dan artwork asli.
 - **Facebook Downloader**: unduh video publik dan Facebook Reels dalam kualitas HD/SD.
 - **CapCut Downloader**: unduh video template bersih tanpa watermark atau overlay aplikasi.
-- **[Pemutar & Pengunduh TeraBox](#terabox-player)** membuka tautan publik dan terlindungi, menelusuri folder, mendeteksi pratinjau singkat, dan memperbarui tautan saat video diputar. Pilih kualitas, unduh berkas asli, MP4 atau ZIP, serta jeda dan lanjutkan unduhan TS besar di peramban yang mendukung. Lihat pratinjau gambar, audio dan PDF serta simpan penanda di perangkat.
+- **[Pemutar & Pengunduh TeraBox](#terabox-player)** membuka tautan publik dan terlindungi, menelusuri folder, mendeteksi pratinjau singkat, dan memperbarui tautan saat video diputar. Pilih kualitas, unduh berkas asli satu per satu atau dalam ZIP, dan simpan MP4 beserta audio. Peramban yang mendukung dapat menjeda dan melanjutkan unduhan MP4 dan TS berukuran besar. Lihat pratinjau gambar, audio dan PDF, bagikan tautan tanpa kode akses, dan simpan penanda di perangkat.
 
 ### 2. Gambar dan aset visual
 

@@ -241,7 +241,17 @@ function storeCache(cacheKey: string, files: ResolvedTeraboxFile[]): ResolvedTer
   return files
 }
 
-export async function resolveTeraboxLink(inputUrl: string, passwordInput?: string, refresh = false): Promise<ResolvedTeraboxFile[]> {
+async function fromPublicPage(surl: string, deadline: AbortSignal) {
+  const entries = await publicShareFiles(surl, deadline)
+  return entries.flatMap(item => {
+    const file = providerFile(item, 'public-page')
+    return file ? [file] : []
+  })
+}
+
+export async function resolveTeraboxLink(
+  inputUrl: string, passwordInput?: string, refresh = false, officialOnly = false,
+): Promise<ResolvedTeraboxFile[]> {
   const share = parseTeraboxShare(cleanUrl(inputUrl))
   if (!share) throw new TeraboxResolveError(400, 'Enter a valid TeraBox share link.')
   const password = passwordInput?.trim() || share.password
@@ -250,6 +260,10 @@ export async function resolveTeraboxLink(inputUrl: string, passwordInput?: strin
   }
 
   const deadline = AbortSignal.timeout(35_000)
+  if (officialOnly) {
+    if (password) throw new TeraboxResolveError(400, 'This lookup is only available for public links.')
+    return fromPublicPage(share.surl, AbortSignal.timeout(12_000)).catch(() => [])
+  }
   const providers: Array<() => Promise<ResolvedTeraboxFile[]>> = []
   for (const cookie of cookiePool(process.env.TERABOX_COOKIE)) {
     providers.push(async () => {
@@ -273,13 +287,7 @@ export async function resolveTeraboxLink(inputUrl: string, passwordInput?: strin
     if (!refresh && cached && cached.expires > Date.now()) return cached.files
     cache.delete(share.url)
     if (publicProviders) providers.push(() => resolveWithApisku(share.url, deadline))
-    providers.push(async () => {
-      const entries = await publicShareFiles(share.surl, deadline)
-      return entries.flatMap(item => {
-        const file = providerFile(item, 'public-page')
-        return file ? [file] : []
-      })
-    })
+    providers.push(() => fromPublicPage(share.surl, deadline))
   }
   if (!providers.length) {
     throw new TeraboxResolveError(503, 'Protected shares require a configured TeraBox session or private worker.')

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
-import { downloadTeraboxHls, MAX_DOWNLOAD_BYTES, readTeraboxDownload, saveTeraboxStream } from '../utils/teraboxHls.ts'
+import { downloadTeraboxHls, MAX_DOWNLOAD_BYTES, readTeraboxDownload, saveTeraboxStream, teraboxPlaylist } from '../utils/teraboxHls.ts'
 import {
-  isShorterThanSource, matchingVideo, renewedStream, streamOptions,
+  isShorterThanSource, matchingPublicVideo, matchingVideo, renewedStream, streamOptions,
 } from '../utils/teraboxPlayback.ts'
 
 globalThis.window = { location: { origin: 'https://player.example' } }
@@ -144,4 +144,58 @@ test('large disk saves write one segment at a time beyond the in-memory budget',
   assert.ok(written > MAX_DOWNLOAD_BYTES)
   assert.equal(written, count * chunk.length)
   assert.equal(state.closed, true)
+})
+
+test('public recovery needs one matching video and never swaps in a preview', () => {
+  const file = { filename: 'lesson.mkv', size: 4000, fileKey: 'abc', isVideo: true }
+  const full = { ...file, path: '/lesson.mkv', source: 'public-page' }
+  assert.equal(matchingPublicVideo(file, [full]), full)
+  assert.equal(matchingPublicVideo({ ...file, fileKey: undefined }, [full]), full)
+  assert.equal(matchingPublicVideo(file, [full, full]), undefined)
+  for (const change of [{ isVideo: false }, { size: 10 }, { preview: true }, { fileKey: 'other' },
+    { source: 'hnn-worker' }, { filename: 'other.mkv' }, { path: '/other/lesson.mkv' }, { fileKey: undefined, size: 0 }]) {
+    assert.equal(matchingPublicVideo(file, [{ ...full, ...change }]), undefined)
+  }
+})
+
+test('MP4 follows the selected variant and its default audio, preserving the initialization map', async t => {
+  const audio = link('m3u8', 'sound')
+  const other = link('m3u8', 'other')
+  const master = [
+    '#EXTM3U',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="' + other + '"',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",DEFAULT=YES,URI="' + audio + '"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=50', other,
+    '#EXT-X-STREAM-INF:BANDWIDTH=100,AUDIO="a"', renewed,
+  ]
+  const media = ['#EXTM3U', '#EXT-X-MAP:URI="' + segment(0) + '"', '#EXTINF:2,', segment(1), '#EXT-X-ENDLIST']
+  const mock = t.mock.method(globalThis, 'fetch', async url => new Response((url === playlist ? master : media).join('\n')))
+  const result = await teraboxPlaylist(playlist, signal, 2, true)
+  assert.deepEqual(mock.mock.calls.map(call => call.arguments[0]), [playlist, renewed])
+  assert.equal(result.audioUrl, audio)
+  assert.equal(result.initUrl, segment(0))
+  assert.deepEqual(result.urls, [segment(1)])
+  assert.equal(result.duration, 2)
+})
+
+test('incomplete, encrypted or untrusted MP4 inputs stop before fetching any segment', async t => {
+  let lines
+  const mock = t.mock.method(globalThis, 'fetch', async () => new Response(['#EXTM3U', ...lines, '#EXT-X-ENDLIST'].join('\n')))
+  const map = '#EXT-X-MAP:URI="' + segment(0) + '"'
+  const part = ['#EXTINF:5,', segment(1)]
+  for (lines of [
+    ['#EXT-X-KEY:METHOD=AES-128', ...part],
+    ['#EXT-X-GAP', ...part],
+    ['#EXTINF:5,', ...part, segment(2)],
+    ['#EXT-X-MAP:URI="https://external.example/start.mp4"', ...part],
+    [map, map, ...part],
+    [map + ',BYTERANGE="32@0"', ...part],
+    ['#EXT-X-STREAM-INF:BANDWIDTH=50,AUDIO="missing"', renewed],
+    ['#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="https://external.example/a.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=50,AUDIO="a"', renewed],
+  ]) {
+    const before = mock.mock.callCount()
+    await assert.rejects(teraboxPlaylist(playlist, signal, undefined, true))
+    assert.equal(mock.mock.callCount(), before + 1)
+  }
 })

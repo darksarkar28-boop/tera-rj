@@ -192,6 +192,23 @@ export async function publicShareFiles(surl: string, deadline: AbortSignal): Pro
   const info = asRecord(share.shareInfo)
   if (requiresCode(info)) throw new PasswordRequired()
   if (Number(info.errno) !== 0 || (info.surl !== surl && info.surl !== '1' + surl)) return []
-  const list = Array.isArray(share.initialFiles) && share.initialFiles.length ? share.initialFiles : [info.fileInfo]
+  const detail = asRecord(info.fileInfo)
+  const list = Array.isArray(share.initialFiles) && share.initialFiles.length ? share.initialFiles : [detail]
   return list.slice(0, MAX_SHARE_FILES).map(asRecord).filter(file => text(file.server_filename) && !isDirectory(file))
+    .map(file => {
+      if (file === detail || !id(file.fs_id) || id(file.fs_id) !== id(detail.fs_id)
+        || file.server_filename !== detail.server_filename || isDirectory(detail)
+        || (file.path && detail.path && file.path !== detail.path)
+        || (Number(file.size) > 0 && Number(detail.size) > 0 && Number(file.size) !== Number(detail.size))) return file
+      return {
+        ...file,
+        duration: mediaDuration(file) ?? mediaDuration(detail),
+        dlink: text(file.dlink, file.download_link, file.download_url, detail.dlink, detail.download_link, detail.download_url),
+        stream_url: text(file.stream_url, file.streamUrl, file.m3u8_url, detail.stream_url, detail.streamUrl, detail.m3u8_url),
+        fast_stream_url: text(file.fast_stream_url, detail.fast_stream_url),
+        qualities: file.qualities ?? detail.qualities,
+        is_preview: [file.is_preview, file.isPreview, detail.is_preview, detail.isPreview]
+          .some(flag),
+      }
+    })
 }

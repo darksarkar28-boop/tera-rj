@@ -11,6 +11,18 @@ export function matchingVideo(previous: TeraboxFile, files: TeraboxFile[]) {
   return matches.length === 1 ? matches[0] : undefined
 }
 
+export function matchingPublicVideo(previous: TeraboxFile, files: TeraboxFile[]) {
+  const path = (file: TeraboxFile) => file.path || '/' + file.filename
+  const matches = files.filter(file => file.isVideo && file.filename === previous.filename
+    && path(file) === path(previous)
+    && (!previous.size || !file.size || previous.size === file.size)
+    && (previous.fileKey && file.fileKey
+      ? file.fileKey === previous.fileKey
+      : previous.size > 0 && previous.size === file.size))
+  if (matches.length !== 1 || matches[0].preview || matches[0].source !== 'public-page') return
+  return matches[0]
+}
+
 export function isShorterThanSource(actual: number, expected?: number) {
   return Boolean(expected && Number.isFinite(actual) && actual > 0
     && expected - actual > Math.max(1, expected * 0.001))

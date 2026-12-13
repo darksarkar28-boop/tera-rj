@@ -22,6 +22,14 @@ export function id(value: unknown): string {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value) ?? ''
 }
 
+export function mediaDuration(item: ProviderItem): number | undefined {
+  const seconds = item.duration_seconds ?? item.video_duration ?? item.duration
+  const value = typeof seconds === 'string' && /^(?:\d+:)?\d{1,2}:\d{2}(?:\.\d+)?$/.test(seconds)
+    ? seconds.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+    : Number(id(seconds)) || Number(id(item.duration_ms)) / 1000
+  return Number.isFinite(value) && value > 0 ? value : undefined
+}
+
 function flag(value: unknown) {
   return value === true || value === 1 || value === '1'
 }
@@ -164,6 +172,7 @@ export async function resolveSession(
       if (!qualities && !dlink) continue
       files.push({
         filename, path, category: item.category, size: item.size, thumbs: item.thumbs,
+        fs_id: fid || undefined, duration: mediaDuration(item), is_preview: item.is_preview ?? item.isPreview,
         dlink, qualities, stream_url: qualities?.[1]?.stream_url,
       })
     }
@@ -183,6 +192,23 @@ export async function publicShareFiles(surl: string, deadline: AbortSignal): Pro
   const info = asRecord(share.shareInfo)
   if (requiresCode(info)) throw new PasswordRequired()
   if (Number(info.errno) !== 0 || (info.surl !== surl && info.surl !== '1' + surl)) return []
-  const list = Array.isArray(share.initialFiles) && share.initialFiles.length ? share.initialFiles : [info.fileInfo]
+  const detail = asRecord(info.fileInfo)
+  const list = Array.isArray(share.initialFiles) && share.initialFiles.length ? share.initialFiles : [detail]
   return list.slice(0, MAX_SHARE_FILES).map(asRecord).filter(file => text(file.server_filename) && !isDirectory(file))
+    .map(file => {
+      if (file === detail || !id(file.fs_id) || id(file.fs_id) !== id(detail.fs_id)
+        || file.server_filename !== detail.server_filename || isDirectory(detail)
+        || (file.path && detail.path && file.path !== detail.path)
+        || (Number(file.size) > 0 && Number(detail.size) > 0 && Number(file.size) !== Number(detail.size))) return file
+      return {
+        ...file,
+        duration: mediaDuration(file) ?? mediaDuration(detail),
+        dlink: text(file.dlink, file.download_link, file.download_url, detail.dlink, detail.download_link, detail.download_url),
+        stream_url: text(file.stream_url, file.streamUrl, file.m3u8_url, detail.stream_url, detail.streamUrl, detail.m3u8_url),
+        fast_stream_url: text(file.fast_stream_url, detail.fast_stream_url),
+        qualities: file.qualities ?? detail.qualities,
+        is_preview: [file.is_preview, file.isPreview, detail.is_preview, detail.isPreview]
+          .some(flag),
+      }
+    })
 }

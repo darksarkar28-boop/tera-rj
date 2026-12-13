@@ -1,4 +1,5 @@
 import { fetchTeraboxMedia, getTeraboxMedia, teraboxContentDisposition } from '../../utils/teraboxMedia'
+import { servePublicVideoCopy } from '../../utils/teraboxPublicCopy'
 
 const SAFE_INLINE_IMAGES = new Set([
   'image/png',
@@ -16,6 +17,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 416, statusMessage: 'Invalid media range' })
   }
 
+  if (media.publicCopy) {
+    if (media.filename) setHeader(event, 'Content-Disposition', teraboxContentDisposition(media.filename))
+    return servePublicVideoCopy(event, media.publicCopy, range)
+  }
   const { response } = await fetchTeraboxMedia(media, range)
   if (response.status === 416) {
     const contentRange = response.headers.get('content-range')

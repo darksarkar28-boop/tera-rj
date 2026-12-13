@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 
@@ -56,6 +59,12 @@ const mock = createServer(async (request, response) => {
   } else if (url.pathname === '/hnn/api/get-info') {
     const shorturl = url.searchParams.get('shorturl')
     const pwd = url.searchParams.get('pwd') || ''
+    if (shorturl === '1fixtureBoth') {
+      return response.end(JSON.stringify({ ok: true, list: [
+        { filename: 'both.mp4', fs_id: 890, size: 8, stream_url: cdn + 'master.m3u8', duration: '01:00:00' },
+        { filename: 'preview.mp4', duration_ms: 120000, is_preview: 1, dlink: cdn + 'clip.mp4' },
+      ] }))
+    }
     if (shorturl === '1fixtureLocked') {
       if (pwd !== 'a1b2') {
         response.end(JSON.stringify({ ok: false, errno: -9, need_pwd: true }))
@@ -202,7 +211,7 @@ async function startServer(overrides = {}) {
       APISKU_API_URL: `${mockUrl}/apisku`,
       TERABOX_COOKIE: 'ndus=fake',
       TERABOX_WORKER_TOKEN: 'local-fixture',
-      TERABOX_PUBLIC_PROVIDERS: 'true',
+      TERABOX_PUBLIC_VIDEO_DIR: '', TERABOX_PUBLIC_PROVIDERS: 'true',
       TERABOX_ALLOW_HNN_PASSWORD: 'true',
       COOKIE_JSON: '',
       NDUS_COOKIE: '',
@@ -286,6 +295,28 @@ test('HNN resolves a share into opaque HLS and range-capable file links', async 
   assert.equal(download.status, 206)
   assert.match(download.headers.get('content-disposition'), /^attachment;.*clip\.mp4/)
   assert.equal(await download.text(), 'clip')
+})
+
+test('public streams keep complementary original links and refresh skips stale entries', async () => {
+  const url = 'https://dubox.com/s/1fixtureBoth'
+  const count = () => calls.filter(call => call.query.get('shorturl') === '1fixtureBoth').length
+  const { files: [video, preview] } = await (await resolveShare(url)).json()
+  assert.equal(video.duration, 3600)
+  assert.ok(video.streamUrl && video.playbackUrl && video.downloadUrl)
+  assert.match(video.fileKey, /^[a-f0-9]{64}$/)
+  assert.equal(preview.duration, 120)
+  assert.equal(preview.preview, true)
+  assert.ok(preview.playbackUrl)
+  assert.equal(preview.downloadUrl, undefined)
+  await (await resolveShare(url)).json()
+  assert.equal(count(), 1)
+  const fresh = await fetch(appUrl + '/api/terabox/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, refresh: true }),
+  })
+  const { files: [renewed] } = await fresh.json()
+  assert.equal(count(), 2)
+  assert.equal(renewed.fileKey, video.fileKey)
+  assert.notEqual(renewed.streamUrl, video.streamUrl)
 })
 
 test('password-protected share returns 401 and unlocks nested folder files with password', async () => {
@@ -439,4 +470,58 @@ test('105 alone falls through to official metadata without cookies, invented str
   const wrongPage = await resolveShare('https://dubox.com/s/1different', undefined, origin)
   assert.equal(wrongPage.status, 502)
   assert.equal(calls.length, previous)
+})
+
+test('the public recovery lookup excludes passcodes, configured sessions and other providers', async () => {
+  const origin = await startServer({ TERABOX_COOKIE: 'ndus=fixture' })
+  const previous = calls.length
+  const url = 'https://1024terabox.com/s/1publicOnly'
+  const resolve = overrides => fetch(origin + '/api/terabox/resolve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, officialOnly: true, ...overrides }),
+  })
+  for (const invalid of [{ password: 'abc2' }, { url: url + '?pwd=abc2' }, { officialOnly: 'true' }]) {
+    assert.equal((await resolve(invalid)).status, 400)
+  }
+  const response = await resolve({})
+  const { files } = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(files[0].source, 'public-page')
+  assert.equal(files[0].streamUrl, undefined)
+  assert.equal(calls.length, previous)
+})
+
+test('published MP4 copies support seeking and never use a provider or expose a local path', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'terabox-public-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const origin = await startServer({
+    TERABOX_PUBLIC_VIDEO_DIR: dir, TERABOX_COOKIE: '', TERABOX_WORKER_URL: '', TERABOX_PUBLIC_PROVIDERS: 'false',
+  })
+  const path = join(dir, '1Local.mp4')
+  const url = 'https://1024terabox.com/s/1Local'
+  await writeFile(path, '0123456789')
+  const before = calls.length
+  const { files: [file] } = await (await resolveShare(url, undefined, origin)).json()
+  assert.equal(file.source, 'public-copy')
+  assert.equal(file.size, 10)
+  assert.ok(!JSON.stringify(file).includes(dir))
+  const raw = await fetch(origin + file.downloadUrl)
+  assert.match(raw.headers.get('content-disposition'), /attachment/)
+  assert.equal(await raw.text(), '0123456789')
+  for (const [range, expected] of [['bytes=2-5', '2345'], ['bytes=8-', '89'], ['bytes=-3', '789'], ['bytes=8-33', '89']]) {
+    const part = await fetch(origin + file.playbackUrl, { headers: { range } })
+    assert.equal(part.status, 206)
+    assert.equal(part.headers.get('content-type'), 'video/mp4')
+    assert.equal(await part.text(), expected)
+  }
+  const past = await fetch(origin + file.playbackUrl, { headers: { range: 'bytes=10-' } })
+  assert.equal(past.status, 416)
+  assert.equal(past.headers.get('content-range'), 'bytes */10')
+  assert.equal((await resolveShare(url, 'test', origin)).status, 503)
+  assert.equal(calls.length, before)
+  await writeFile(path, 'changed')
+  assert.equal((await fetch(origin + file.playbackUrl)).status, 404)
+  await symlink(path, join(dir, '1Alias.mp4'))
+  assert.equal((await resolveShare('https://terabox.com/s/1Alias', undefined, origin)).status, 502)
 })

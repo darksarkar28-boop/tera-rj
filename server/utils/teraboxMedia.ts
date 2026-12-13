@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto'
+import { TERABOX_MEDIA_LIFETIME } from '~/utils/teraboxPlayback'
 import { isTrustedTeraboxUrl } from './teraboxHosts'
 import { TERABOX_SESSION_ORIGIN } from '../lib/teraboxSession'
 import { workerRequest } from '../lib/teraboxWorker'
+import type { PublicVideoCopy } from './teraboxPublicCopy'
 
 type MediaKind = 'playlist' | 'segment'
 
 interface MediaTarget {
+  publicCopy?: PublicVideoCopy
   url: string
   kind: MediaKind
   cookie?: string
@@ -16,26 +19,31 @@ interface MediaTarget {
 }
 
 const mediaTargets = new Map<string, MediaTarget>()
-const mediaLifetime = 30 * 60 * 1000
 const maxTargets = 32_000
 const maxPlaylistBytes = 1024 * 1024
 
 export function teraboxMediaUrl(
   url: string,
   kind: MediaKind,
-  options: Partial<Omit<MediaTarget, 'url' | 'kind'>> = {},
+  options: Partial<Omit<MediaTarget, 'url' | 'kind' | 'publicCopy'>> = {},
 ): string | undefined {
   if (!isTrustedTeraboxUrl(url)) return undefined
+  return registerMedia({ ...options, url, kind, expiresAt: options.expiresAt ?? Date.now() + TERABOX_MEDIA_LIFETIME })
+}
 
+export function teraboxCopyUrl(publicCopy: PublicVideoCopy, filename?: string) {
+  return registerMedia({ url: '', kind: 'segment', publicCopy, filename, expiresAt: Date.now() + TERABOX_MEDIA_LIFETIME })
+}
+
+function registerMedia(media: MediaTarget) {
   if (mediaTargets.size >= maxTargets) {
     const oldest = mediaTargets.keys().next().value
     if (oldest) mediaTargets.delete(oldest)
   }
 
   const id = randomBytes(24).toString('base64url')
-  const { expiresAt = Date.now() + mediaLifetime } = options
-  mediaTargets.set(id, { ...options, url, kind, expiresAt })
-  return '/api/terabox/' + (kind === 'playlist' ? 'm3u8' : 'segment') + '?id=' + id
+  mediaTargets.set(id, media)
+  return '/api/terabox/' + (media.kind === 'playlist' ? 'm3u8' : 'segment') + '?id=' + id
 }
 
 export function getTeraboxMedia(id: unknown, kind: MediaKind): MediaTarget {

@@ -212,6 +212,12 @@ pnpm test
 node --env-file-if-exists=.env .output/server/index.mjs
 ```
 
+### Cloudways Velocity and PM2
+
+Select the repository root, Node 24 and pnpm. Build with `pnpm build` and keep the generated `.output` directory. If the host asks for a script path, enter `server.js`. If it asks for a shell command, use `pnpm start`. Both launch the production Nitro server. On older revisions without the launcher, set the entry file to `.output/server/index.mjs` directly.
+
+Set `PORT=3000` to match the default upstream and `NITRO_HOST=127.0.0.1` when Nginx runs on the same host. Keep provider credentials in runtime settings. Save and redeploy, then check the temporary domain and `/d/terabox`. If PM2 reports a missing script after a successful build, verify the root directory, entry file and deployed branch.
+
 ### Docker deployment
 
 ```

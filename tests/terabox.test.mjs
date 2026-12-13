@@ -192,7 +192,7 @@ async function startServer(overrides = {}) {
   const url = `http://127.0.0.1:${port}`
 
   const preload = Buffer.from(`(${installMediaFixture.toString()})();`).toString('base64')
-  const child = spawn(process.execPath, ['--import', `data:text/javascript;base64,${preload}`, '.output/server/index.mjs'], {
+  const child = spawn(process.execPath, ['--import', `data:text/javascript;base64,${preload}`, 'server.js'], {
     env: {
       ...process.env,
       NITRO_HOST: '127.0.0.1',

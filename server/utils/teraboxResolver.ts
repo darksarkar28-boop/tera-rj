@@ -9,8 +9,9 @@ import {
   type ProviderItem,
 } from '../lib/teraboxSession'
 import { providerUrl, workerRequest } from '../lib/teraboxWorker'
+import { getPublicVideoCopy, type PublicVideoCopy } from './teraboxPublicCopy'
 
-type Source = 'direct-cookie' | 'cf-worker' | 'hnn-worker' | 'apisku' | 'public-page'
+type Source = 'direct-cookie' | 'cf-worker' | 'hnn-worker' | 'apisku' | 'public-page' | 'public-copy'
 
 export type TeraboxFileCategory = 'video' | 'image' | 'audio' | 'pdf' | 'archive' | 'file'
 
@@ -20,6 +21,7 @@ export interface ResolvedTeraboxQuality {
 }
 
 export interface ResolvedTeraboxFile {
+  publicCopy?: PublicVideoCopy
   fileKey?: string
   duration?: number
   preview?: boolean
@@ -219,7 +221,7 @@ async function resolveWithHnnWorker(
 }
 
 async function resolveWithApisku(originalUrl: string, deadline: AbortSignal): Promise<ResolvedTeraboxFile[]> {
-  const base = serviceBase('APISKU_API_URL', 'https://api.siputzx.my.id')
+  const base = serviceBase('APISKU_API_URL')
   const url = providerUrl(base, '/api/d/terabox')
   url.searchParams.set('url', originalUrl)
   const response = await fetchProviderJson(url, deadline)
@@ -264,6 +266,13 @@ export async function resolveTeraboxLink(
     if (password) throw new TeraboxResolveError(400, 'This lookup is only available for public links.')
     return fromPublicPage(share.surl, AbortSignal.timeout(12_000)).catch(() => [])
   }
+  if (!password) {
+    const copy = await getPublicVideoCopy(share.surl)
+    if (copy) return [{
+      publicCopy: copy, source: 'public-copy', filename: 'video.mp4', size: copy.size, fileKey: copy.fileKey,
+      isVideo: true, category: 'video',
+    }]
+  }
   const providers: Array<() => Promise<ResolvedTeraboxFile[]>> = []
   for (const cookie of cookiePool(process.env.TERABOX_COOKIE)) {
     providers.push(async () => {
@@ -286,7 +295,7 @@ export async function resolveTeraboxLink(
     const cached = cache.get(share.url)
     if (!refresh && cached && cached.expires > Date.now()) return cached.files
     cache.delete(share.url)
-    if (publicProviders) providers.push(() => resolveWithApisku(share.url, deadline))
+    if (publicProviders && serviceBase('APISKU_API_URL')) providers.push(() => resolveWithApisku(share.url, deadline))
     providers.push(() => fromPublicPage(share.surl, deadline))
   }
   if (!providers.length) {

@@ -1,5 +1,5 @@
 export interface TeraboxFile {
-  source?: 'hnn-worker' | 'apisku' | 'public-page' | 'direct-cookie' | 'cf-worker'
+  source?: 'hnn-worker' | 'apisku' | 'public-page' | 'direct-cookie' | 'cf-worker' | 'public-copy'
   fileKey?: string
   duration?: number
   preview?: boolean

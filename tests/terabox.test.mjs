@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 
@@ -208,7 +211,7 @@ async function startServer(overrides = {}) {
       APISKU_API_URL: `${mockUrl}/apisku`,
       TERABOX_COOKIE: 'ndus=fake',
       TERABOX_WORKER_TOKEN: 'local-fixture',
-      TERABOX_PUBLIC_PROVIDERS: 'true',
+      TERABOX_PUBLIC_VIDEO_DIR: '', TERABOX_PUBLIC_PROVIDERS: 'true',
       TERABOX_ALLOW_HNN_PASSWORD: 'true',
       COOKIE_JSON: '',
       NDUS_COOKIE: '',
@@ -487,4 +490,38 @@ test('the public recovery lookup excludes passcodes, configured sessions and oth
   assert.equal(files[0].source, 'public-page')
   assert.equal(files[0].streamUrl, undefined)
   assert.equal(calls.length, previous)
+})
+
+test('published MP4 copies support seeking and never use a provider or expose a local path', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'terabox-public-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const origin = await startServer({
+    TERABOX_PUBLIC_VIDEO_DIR: dir, TERABOX_COOKIE: '', TERABOX_WORKER_URL: '', TERABOX_PUBLIC_PROVIDERS: 'false',
+  })
+  const path = join(dir, '1Local.mp4')
+  const url = 'https://1024terabox.com/s/1Local'
+  await writeFile(path, '0123456789')
+  const before = calls.length
+  const { files: [file] } = await (await resolveShare(url, undefined, origin)).json()
+  assert.equal(file.source, 'public-copy')
+  assert.equal(file.size, 10)
+  assert.ok(!JSON.stringify(file).includes(dir))
+  const raw = await fetch(origin + file.downloadUrl)
+  assert.match(raw.headers.get('content-disposition'), /attachment/)
+  assert.equal(await raw.text(), '0123456789')
+  for (const [range, expected] of [['bytes=2-5', '2345'], ['bytes=8-', '89'], ['bytes=-3', '789'], ['bytes=8-33', '89']]) {
+    const part = await fetch(origin + file.playbackUrl, { headers: { range } })
+    assert.equal(part.status, 206)
+    assert.equal(part.headers.get('content-type'), 'video/mp4')
+    assert.equal(await part.text(), expected)
+  }
+  const past = await fetch(origin + file.playbackUrl, { headers: { range: 'bytes=10-' } })
+  assert.equal(past.status, 416)
+  assert.equal(past.headers.get('content-range'), 'bytes */10')
+  assert.equal((await resolveShare(url, 'test', origin)).status, 503)
+  assert.equal(calls.length, before)
+  await writeFile(path, 'changed')
+  assert.equal((await fetch(origin + file.playbackUrl)).status, 404)
+  await symlink(path, join(dir, '1Alias.mp4'))
+  assert.equal((await resolveShare('https://terabox.com/s/1Alias', undefined, origin)).status, 502)
 })

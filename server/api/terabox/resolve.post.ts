@@ -1,6 +1,7 @@
 import { checkRateLimit } from '../../utils/security'
 import { resolveTeraboxLink, TeraboxResolveError } from '../../utils/teraboxResolver'
-import { teraboxMediaUrl } from '../../utils/teraboxMedia'
+import { teraboxCopyUrl, teraboxMediaUrl } from '../../utils/teraboxMedia'
+import type { TeraboxFile } from '~/types/terabox'
 
 const INLINE_SVG = /\.svg$/i
 
@@ -26,8 +27,13 @@ export default defineEventHandler(async (event) => {
   try {
     const files = await resolveTeraboxLink(body.url, body.password, body.refresh === true, body.officialOnly === true)
     return {
-      files: files.flatMap((file) => {
+      files: files.flatMap<TeraboxFile>((file) => {
         const { filename, path, category, size, isVideo, source } = file
+        if (file.publicCopy) return [{
+          filename, category, size, isVideo, source, fileKey: file.fileKey,
+          playbackUrl: teraboxCopyUrl(file.publicCopy),
+          downloadUrl: teraboxCopyUrl(file.publicCopy, filename),
+        }]
         const session = { cookie: file.cookie, mediaTicket: file.mediaTicket }
         const thumbnail = file.thumbnail
           ? teraboxMediaUrl(file.thumbnail, 'segment', { ...session, preview: 'image' })

@@ -227,11 +227,19 @@ Open [the local player](http://localhost:3000/d/terabox) and choose **Play & Dow
 
 | Setup | What to configure |
 | --- | --- |
-| Public links | Viewers need no key. If configured sessions and the private Worker return no files, the server tries the public share identifier with HNN, then the clean link with apisku, then the official public page. To use only public page data, set `TERABOX_PUBLIC_PROVIDERS=false` and leave `TERABOX_COOKIE` and `TERABOX_WORKER_URL` unset. Some public pages list files without exposing playable media. In that case, use **Open on TeraBox**. |
+| Public links | Viewers need no key. If configured sessions and the private Worker return no files, the server tries HNN with the public share identifier, then an apisku instance if you set `APISKU_API_URL`, then the official public page. The hosted apisku catalog no longer lists TeraBox. To use only the public page, set `TERABOX_PUBLIC_PROVIDERS=false` and leave the session, Worker and hosted copy directory unset. Some public pages list files without exposing playable media. In that case, use **Open on TeraBox**. |
 | Protected links | Set `TERABOX_COOKIE` in the server environment to a current session you control, such as `ndus=YOUR_SESSION`. Separate multiple sessions with commas. Alternatively configure the private Worker below. Restart Nuxt after changing environment variables. |
 | Private HNN | For a trusted self-hosted instance only, set `HNN_WORKER_API_URL` and `TERABOX_ALLOW_HNN_PASSWORD=true`. HNN uses a query string for the code. Disable request URL logging upstream. Default public providers never receive submitted codes. |
 
 Keep secrets out of the frontend, Git, and public logs. The player proxies media through temporary, opaque IDs valid for up to 30 minutes on one server process. Use one instance or sticky routing. During playback the player requests fresh links after 28 minutes. It matches the same video and restores the playback position and quality when available. The extraction code stays in memory for renewal while the share is open. Reopen the share if renewal fails. The server reads up to 100 files through three folder levels and limits direct listing requests to 24. Results depend on the files and download links supplied by the provider.
+
+**Optional public copies for your own videos**
+
+If you already have an MP4 that you are authorized to make public, the player can serve it without an external request, credential or player API. This only works for files you provide. There is no automatic import from TeraBox.
+
+1. Choose a dedicated read-only directory outside the repository and web root. Every matching MP4 there is public to anyone with its identifier. Use this only for public uploads. Do not put protected or private files there.
+2. For a public link ending in `/s/1Example`, put the browser-compatible MP4 at `/srv/public-videos/1Example.mp4`. Set `TERABOX_PUBLIC_VIDEO_DIR=/srv/public-videos` in the Node server environment and restart the server. In Docker, mount the same directory read-only at that path.
+3. Paste the link. A match takes priority over online lookup and shows **Hosted copy**. Playback supports seeking, and **Download MP4** returns the exact hosted bytes. A submitted extraction code always skips the directory. A missing copy uses the normal online flow. To stop serving a file, remove it from the directory.
 
 **Playback and exports**
 
@@ -266,19 +274,21 @@ pnpm exec playwright-core install chromium --only-shell
 pnpm test:player
 ```
 
-The tests use local providers and generated media. They cover pasting a share, a genuine short video, a preview, recovery from the public page, a two-hour stream with a simulated clock change and a 224-segment MP4 export. Chromium saves combined, split-audio and fragmented MP4 inputs in memory and through a browser file stream. FFprobe checks the frame count and both track durations. To verify a deployment, use a public folder and a protected link you own. Confirm a wrong code prompts again, a correct code opens the files, switching quality preserves the position, and the downloaded MP4 has sound through the end. Check the selected ZIP and reopen a bookmark. It should prompt again for the code.
+The tests use local providers and generated media. They cover pasting a share, a genuine short video, a preview, recovery from the public page, a two-hour stream with a simulated clock change and a 224-segment MP4 export. Chromium saves combined, split-audio and fragmented MP4 inputs in memory and through a browser file stream. FFprobe checks the frame count and both track durations. An offline test seeks to the end of a 65-second hosted copy and compares every byte of the download. To verify a deployment, use a public folder and a protected link you own. Confirm a wrong code prompts again, a correct code opens the files, switching quality preserves the position, and the downloaded MP4 has sound through the end. Check the selected ZIP and reopen a bookmark. It should prompt again for the code.
 
 | Symptom | Next check |
 | --- | --- |
 | 401 or a repeated code prompt | Check the extraction code with the owner. |
 | 503 on a protected link | Configure a server session or your private Worker and restart. |
+| The player shows a filename and duration but no play button | Only metadata was available. Confirm your provider returns a full stream or original download for that file. For your own public videos you can also host a copy. |
+| Hosted copy missing | Check the absolute directory on the running server, file permissions and the exact share identifier including its leading `1`. Use a regular MP4 file. Symbolic links are ignored. |
 | 502 or no files | Check the original share, session expiry, provider availability and Worker token. |
 | 404 during playback | Reopen the share and check that media requests reach the same server instance. |
 | 429 | Wait one minute before retrying. |
 
 ### Optional services and configuration
 
-The app uses its existing public endpoints when a service variable is blank. Set a variable to the HTTP base URL of your own instance to use it for that provider. Each service runs separately from Nuxt. See its upstream documentation for its database, service credentials, and startup commands.
+The app uses existing public endpoints where available. TeraBox uses apisku only when you configure an instance with a compatible route. Set a variable to the HTTP base URL of your own instance to use it for that provider. Each service runs separately from Nuxt. See its upstream documentation for its database, service credentials, and startup commands.
 
 | Variable | Service | Base URL |
 |---|---|---|
@@ -349,7 +359,7 @@ Semua downloader menggunakan input omnibar terpadu di dashboard dengan auto-dete
 - **SoundCloud Downloader**: unduh lagu, podcast, DJ set, dan artwork asli.
 - **Facebook Downloader**: unduh video publik dan Facebook Reels dalam kualitas HD/SD.
 - **CapCut Downloader**: unduh video template bersih tanpa watermark atau overlay aplikasi.
-- **[Pemutar & Pengunduh TeraBox](#terabox-player)** membuka tautan publik dan terlindungi, menelusuri folder, mendeteksi pratinjau singkat, dan memperbarui tautan saat video diputar. Pilih kualitas, unduh berkas asli satu per satu atau dalam ZIP, dan simpan MP4 beserta audio. Peramban yang mendukung dapat menjeda dan melanjutkan unduhan MP4 dan TS berukuran besar. Lihat pratinjau gambar, audio dan PDF, bagikan tautan tanpa kode akses, dan simpan penanda di perangkat.
+- **[Pemutar & Pengunduh TeraBox](#terabox-player)** membuka tautan publik dan terlindungi, menelusuri folder, mendeteksi pratinjau singkat, dan memperbarui tautan saat video diputar. Pilih kualitas, unduh berkas asli satu per satu atau dalam ZIP, dan simpan MP4 beserta audio. Direktori opsional `TERABOX_PUBLIC_VIDEO_DIR` memutar salinan MP4 publik milik Anda sendiri tanpa API. Peramban yang mendukung dapat menjeda dan melanjutkan unduhan MP4 dan TS berukuran besar. Lihat pratinjau gambar, audio dan PDF, bagikan tautan tanpa kode akses, dan simpan penanda di perangkat.
 
 ### 2. Gambar dan aset visual
 

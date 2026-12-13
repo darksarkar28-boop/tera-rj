@@ -325,7 +325,7 @@ onBeforeUnmount(clearResults)
           <h2 class="break-all text-base font-semibold text-[var(--text-primary)]">{{ activeFile.filename }}</h2>
           <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Badge size="sm" variant="outline">{{ fileExtension(activeFile) || fileBadge(activeFile) }}</Badge>
-            <span>{{ text('Original', 'Asli') }} · {{ formatSize(activeFile.size) }}</span>
+            <span>{{ activeFile.source === 'public-copy' ? text('Hosted copy', 'Salinan lokal') : text('Original', 'Asli') }} · {{ formatSize(activeFile.size) }}</span>
             <span v-if="mediaInfo.width" id="terabox-resolution" class="tabular-nums">
               {{ mediaInfo.width }} × {{ mediaInfo.height }}
             </span>
@@ -356,7 +356,7 @@ onBeforeUnmount(clearResults)
             @click="downloadFile(activeFile, activeStreamUrl, false, video?.duration)"
           >
             <Download class="size-4" aria-hidden="true" />
-            {{ unconfirmedClip ? text('Save clip', 'Simpan klip') : activeStreamUrl ? text('Download MP4', 'Unduh MP4') : text('Original file', 'Berkas asli') }}
+            {{ unconfirmedClip ? text('Save clip', 'Simpan klip') : activeStreamUrl || activeFile.source === 'public-copy' ? text('Download MP4', 'Unduh MP4') : text('Original file', 'Berkas asli') }}
             {{ activeStreamUrl ? qualityLabel(activeFile, activeStreamUrl) : '' }}
           </Button>
           <Button

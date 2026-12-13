@@ -10,7 +10,7 @@ import { setTimeout } from 'node:timers/promises'
 import JSZip from 'jszip'
 import { chromium } from 'playwright-core'
 
-async function startApp(t) {
+async function startApp(t, environment = {}) {
   const listener = createServer().listen(0, '127.0.0.1')
   await once(listener, 'listening')
   const { port } = listener.address()
@@ -21,6 +21,7 @@ async function startApp(t) {
       ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
       TERABOX_COOKIE: 'ndus=fixture', TERABOX_WORKER_URL: '', TERABOX_WORKER_TOKEN: '',
       TERABOX_PUBLIC_PROVIDERS: 'true', HNN_WORKER_API_URL: '', APISKU_API_URL: '',
+      TERABOX_PUBLIC_VIDEO_DIR: '', ...environment,
     },
     stdio: 'inherit',
   })
@@ -327,4 +328,36 @@ test('the dashboard plays a pasted link and saves both tracks to MP4 in memory a
   assert.equal(await page.locator('#terabox-export-size').count(), 0)
   assert.equal(await page.evaluate(async () => (await window.savedFile.getFile()).size), before)
   assert.deepEqual(errors, [])
+})
+
+test('an operator-hosted public copy plays past 30 seconds and downloads byte-for-byte offline', { timeout: 60_000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'terabox-copy-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const original = join(dir, '1Local.mp4')
+  execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=green:size=160x90:rate=5',
+    '-f', 'lavfi', '-i', 'sine=frequency=500', '-t', '65', '-c:v', 'libx264',
+    '-preset', 'ultrafast', '-g', '10', '-c:a', 'aac', '-movflags', '+faststart', original,
+  ])
+  const origin = await startApp(t, {
+    TERABOX_PUBLIC_VIDEO_DIR: dir, TERABOX_PUBLIC_PROVIDERS: 'false', TERABOX_COOKIE: '',
+  })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(15_000)
+  await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+  await page.goto(origin + '/d/terabox', { waitUntil: 'networkidle' })
+  await page.fill('#terabox-share-url', 'https://1024terabox.com/s/1Local')
+  await page.press('#terabox-share-url', 'Enter')
+  await page.getByText(/Hosted copy/).waitFor()
+  await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0)
+  await page.locator('video').evaluate(video => { video.currentTime = 63 })
+  await page.waitForFunction(() => document.querySelector('video')?.ended)
+  assert.ok(await page.locator('video').evaluate(video => video.currentTime >= 64.9))
+  const pending = page.waitForEvent('download')
+  await page.click('#terabox-file-download')
+  const download = await pending
+  assert.equal(download.suggestedFilename(), 'video.mp4')
+  assert.ok((await readFile(original)).equals(await readFile(await download.path())))
 })

@@ -80,6 +80,7 @@ globalThis.fetch = async (input, options) => {
   const request = new Request(input, options)
   const url = new URL(request.url)
   if (url.hostname === '127.0.0.1') return originalFetch(request)
+  if (process.env.TERABOX_PUBLIC_VIDEO_DIR) throw new Error('Hosted copy must work offline')
   if (url.hostname === 'www.1024tera.com' && url.pathname === '/sharing/link') {
     if (request.headers.has('cookie') || options?.credentials !== 'omit') throw new Error('Unexpected session')
     const surl = url.searchParams.get('surl')

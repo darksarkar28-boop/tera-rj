@@ -1,0 +1,1539 @@
+openapi: 3.1.0
+info:
+  title: Tera-RJ Core Unique API — Batch 12 (R31-F56 to R31-F60)
+  version: 2.0.0
+  summary: OpenAPI 3.1 contract for Tera-RJ Batch 12 core-unique endpoints.
+  description: |
+    Part of #7 (R31-F56, R31-F57, R31-F58, R31-F59, R31-F60).
+
+    Documents all five Batch 12 endpoints under `/api/v2/tera_rj/` with:
+    - Dual authentication support: HTTP Bearer JWT (`BearerAuth`) or `X-API-Key` header (`ApiKeyAuth`).
+    - Mutation idempotency via the `Idempotency-Key` request header (`POST`, `PATCH`, `DELETE`).
+    - Optimistic concurrency control via `expected_version` (`PATCH` request body and `DELETE` query parameter).
+    - Standardized `400`, `401`, `402`, `403`, `404`, `409`, and `429` error responses.
+    - CloudEvents 1.0 envelopes (`specversion: "1.0"`) wrapping mutation events and webhook/audit emissions.
+  contact:
+    name: Tera-RJ Platform Engineering
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://api.tera-rj.example.com
+    description: Production API gateway
+  - url: https://staging-api.tera-rj.example.com
+    description: Staging API gateway
+
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+tags:
+  - name: R31-F56 Branded Drop-Off Portals
+    description: Branded custom-domain send/receive drop-off portals (R31-F56).
+  - name: R31-F57 Embedded Upload Widget
+    description: Embedded client upload widget with R26/R21 ticket attachment (R31-F57).
+  - name: R31-F58 Frame-Accurate Review
+    description: Frame-accurate video/audio review and timestamped comments (R31-F58).
+  - name: R31-F59 Pay-to-Download Gate
+    description: Pay-to-download digital delivery with Stripe Checkout gate (R31-F59).
+  - name: R31-F60 Download Receipts Heatmap
+    description: Real-time recipient download receipts and audit heatmap (R31-F60).
+
+paths:
+  /api/v2/tera_rj/branded-custom-domain-send-receive-drop-off-portals:
+    get:
+      operationId: listBrandedDropOffPortals
+      tags:
+        - R31-F56 Branded Drop-Off Portals
+      summary: List branded custom-domain send/receive drop-off portals
+      description: Part of #7 (R31-F56). Returns paginated branded drop-off portal configurations for the authenticated tenant.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - name: custom_domain
+          in: query
+          required: false
+          description: Filter portals by exact custom domain hostname.
+          schema:
+            type: string
+            format: hostname
+      responses:
+        '200':
+          description: List of branded drop-off portals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BrandedDropOffPortal'
+                  next_cursor:
+                    type: ['string', 'null']
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    post:
+      operationId: createBrandedDropOffPortal
+      tags:
+        - R31-F56 Branded Drop-Off Portals
+      summary: Create a branded custom-domain drop-off portal
+      description: Part of #7 (R31-F56). Provisions a branded send/receive portal and emits a CloudEvents 1.0 creation envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandedDropOffPortalCreateRequest'
+      responses:
+        '201':
+          description: Portal created with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BrandedDropOffPortal'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    patch:
+      operationId: updateBrandedDropOffPortal
+      tags:
+        - R31-F56 Branded Drop-Off Portals
+      summary: Update a branded custom-domain drop-off portal
+      description: Part of #7 (R31-F56). Partially updates a portal using optimistic locking (`expected_version`) and emits a CloudEvents 1.0 update envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandedDropOffPortalPatchRequest'
+      responses:
+        '200':
+          description: Portal updated with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BrandedDropOffPortal'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    delete:
+      operationId: deleteBrandedDropOffPortal
+      tags:
+        - R31-F56 Branded Drop-Off Portals
+      summary: Delete a branded custom-domain drop-off portal
+      description: Part of #7 (R31-F56). Soft-deletes a portal guarded by optimistic locking (`expected_version`) and emits a CloudEvents 1.0 deletion envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Portal deleted with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteMutationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+  /api/v2/tera_rj/embedded-client-upload-widget-r26-r21-ticket-attach:
+    get:
+      operationId: listEmbeddedUploadWidgets
+      tags:
+        - R31-F57 Embedded Upload Widget
+      summary: List embedded client upload widgets with R26/R21 ticket attachments
+      description: Part of #7 (R31-F57). Returns configured embedded upload widgets linked to R26/R21 ticket systems.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - name: ticket_id
+          in: query
+          required: false
+          description: Filter by linked R26 or R21 ticket identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of embedded upload widgets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EmbeddedUploadWidget'
+                  next_cursor:
+                    type: ['string', 'null']
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    post:
+      operationId: createEmbeddedUploadWidget
+      tags:
+        - R31-F57 Embedded Upload Widget
+      summary: Create an embedded client upload widget attached to R26/R21 tickets
+      description: Part of #7 (R31-F57). Provisions an embeddable upload widget token and emits a CloudEvents 1.0 creation envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbeddedUploadWidgetCreateRequest'
+      responses:
+        '201':
+          description: Widget created with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmbeddedUploadWidget'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    patch:
+      operationId: updateEmbeddedUploadWidget
+      tags:
+        - R31-F57 Embedded Upload Widget
+      summary: Update an embedded client upload widget
+      description: Part of #7 (R31-F57). Updates widget origins, size limits, or R26/R21 ticket mapping using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbeddedUploadWidgetPatchRequest'
+      responses:
+        '200':
+          description: Widget updated with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmbeddedUploadWidget'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    delete:
+      operationId: deleteEmbeddedUploadWidget
+      tags:
+        - R31-F57 Embedded Upload Widget
+      summary: Delete an embedded client upload widget
+      description: Part of #7 (R31-F57). Revokes and deletes a widget guarded by optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Widget deleted with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteMutationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+  /api/v2/tera_rj/frame-accurate-video-audio-review-timestamp-comments:
+    get:
+      operationId: listMediaReviewComments
+      tags:
+        - R31-F58 Frame-Accurate Review
+      summary: List frame-accurate video/audio review timestamp comments
+      description: Part of #7 (R31-F58). Returns timestamped and frame-indexed review comments for a media asset.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - name: asset_id
+          in: query
+          required: false
+          description: Filter comments by media asset ID.
+          schema:
+            type: string
+        - name: resolved
+          in: query
+          required: false
+          description: Filter by comment resolution state.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: List of frame-accurate review comments.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FrameAccurateReviewComment'
+                  next_cursor:
+                    type: ['string', 'null']
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    post:
+      operationId: createMediaReviewComment
+      tags:
+        - R31-F58 Frame-Accurate Review
+      summary: Create a frame-accurate video/audio review comment
+      description: Part of #7 (R31-F58). Adds a timestamped comment pinned to a frame/timecode and emits a CloudEvents 1.0 creation envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrameAccurateReviewCommentCreateRequest'
+      responses:
+        '201':
+          description: Comment created with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FrameAccurateReviewComment'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    patch:
+      operationId: updateMediaReviewComment
+      tags:
+        - R31-F58 Frame-Accurate Review
+      summary: Update or resolve a frame-accurate review comment
+      description: Part of #7 (R31-F58). Updates comment text, timecode, or resolution state using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrameAccurateReviewCommentPatchRequest'
+      responses:
+        '200':
+          description: Comment updated with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FrameAccurateReviewComment'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    delete:
+      operationId: deleteMediaReviewComment
+      tags:
+        - R31-F58 Frame-Accurate Review
+      summary: Delete a frame-accurate review comment
+      description: Part of #7 (R31-F58). Soft-deletes a review comment guarded by optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Comment deleted with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteMutationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+  /api/v2/tera_rj/pay-to-download-digital-delivery-stripe-checkout-gate:
+    get:
+      operationId: listPayToDownloadGates
+      tags:
+        - R31-F59 Pay-to-Download Gate
+      summary: List pay-to-download digital delivery Stripe Checkout gates
+      description: Part of #7 (R31-F59). Returns digital delivery checkout gates and pricing rules backed by Stripe Checkout.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - name: stripe_price_id
+          in: query
+          required: false
+          description: Filter by Stripe Price ID.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of pay-to-download Stripe Checkout gates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayToDownloadGate'
+                  next_cursor:
+                    type: ['string', 'null']
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    post:
+      operationId: createPayToDownloadGate
+      tags:
+        - R31-F59 Pay-to-Download Gate
+      summary: Create a pay-to-download Stripe Checkout gate
+      description: Part of #7 (R31-F59). Configures a Stripe Checkout payment gate for a digital delivery bundle and emits a CloudEvents 1.0 creation envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayToDownloadGateCreateRequest'
+      responses:
+        '201':
+          description: Gate created with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PayToDownloadGate'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    patch:
+      operationId: updatePayToDownloadGate
+      tags:
+        - R31-F59 Pay-to-Download Gate
+      summary: Update a pay-to-download Stripe Checkout gate
+      description: Part of #7 (R31-F59). Updates price, currency, download limits, or active status using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayToDownloadGatePatchRequest'
+      responses:
+        '200':
+          description: Gate updated with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PayToDownloadGate'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    delete:
+      operationId: deletePayToDownloadGate
+      tags:
+        - R31-F59 Pay-to-Download Gate
+      summary: Delete a pay-to-download Stripe Checkout gate
+      description: Part of #7 (R31-F59). Disables and deletes a checkout gate guarded by optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Gate deleted with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteMutationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+  /api/v2/tera_rj/real-time-recipient-download-receipts-audit-heatmap:
+    get:
+      operationId: listDownloadReceiptsAndHeatmap
+      tags:
+        - R31-F60 Download Receipts Heatmap
+      summary: List real-time recipient download receipts and audit heatmap buckets
+      description: Part of #7 (R31-F60). Retrieves recipient download receipts, geo/time heatmap buckets, and audit metadata.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - name: delivery_id
+          in: query
+          required: false
+          description: Filter receipts and heatmap data by delivery bundle ID.
+          schema:
+            type: string
+        - name: window_start
+          in: query
+          required: false
+          description: Inclusive RFC 3339 start timestamp for heatmap aggregation.
+          schema:
+            type: string
+            format: date-time
+        - name: window_end
+          in: query
+          required: false
+          description: Exclusive RFC 3339 end timestamp for heatmap aggregation.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Download receipts and audit heatmap buckets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DownloadReceiptHeatmap'
+                  next_cursor:
+                    type: ['string', 'null']
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    post:
+      operationId: createDownloadReceiptRecord
+      tags:
+        - R31-F60 Download Receipts Heatmap
+      summary: Record a real-time recipient download receipt and update audit heatmap
+      description: Part of #7 (R31-F60). Ingests a signed download receipt event, updates heatmap aggregates, and emits a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadReceiptHeatmapCreateRequest'
+      responses:
+        '201':
+          description: Receipt recorded with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DownloadReceiptHeatmap'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    patch:
+      operationId: updateDownloadReceiptRecord
+      tags:
+        - R31-F60 Download Receipts Heatmap
+      summary: Update download receipt audit annotations or retention flags
+      description: Part of #7 (R31-F60). Updates mutable audit annotations or verification status using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadReceiptHeatmapPatchRequest'
+      responses:
+        '200':
+          description: Receipt updated with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, event]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DownloadReceiptHeatmap'
+                  event:
+                    $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+    delete:
+      operationId: deleteDownloadReceiptRecord
+      tags:
+        - R31-F60 Download Receipts Heatmap
+      summary: Purge or redact a download receipt record
+      description: Part of #7 (R31-F60). Redacts/soft-deletes a receipt record for privacy compliance guarded by optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Receipt redacted/deleted with CloudEvents 1.0 envelope.
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteMutationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest400'
+        '401':
+          $ref: '#/components/responses/Unauthorized401'
+        '402':
+          $ref: '#/components/responses/PaymentRequired402'
+        '403':
+          $ref: '#/components/responses/Forbidden403'
+        '404':
+          $ref: '#/components/responses/NotFound404'
+        '409':
+          $ref: '#/components/responses/Conflict409'
+        '429':
+          $ref: '#/components/responses/TooManyRequests429'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth2/OIDC JWT access token passed as `Authorization: Bearer <token>`.
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Tenant-scoped API key passed via the `X-API-Key` header.
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique client-generated key (UUID v4 or opaque string up to 128 chars) guaranteeing safe retries of mutating requests.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    ResourceIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Optional resource ID to fetch a single record.
+      schema:
+        type: string
+    ResourceIdRequiredQuery:
+      name: id
+      in: query
+      required: true
+      description: Target resource ID for deletion.
+      schema:
+        type: string
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: Optimistic concurrency lock version that must match the current stored record version.
+      schema:
+        type: integer
+        minimum: 1
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque pagination cursor from the previous response.
+      schema:
+        type: string
+
+  headers:
+    IdempotencyKeyEcho:
+      description: Echoes the processed `Idempotency-Key` header.
+      schema:
+        type: string
+    RetryAfterHeader:
+      description: Seconds to wait before retrying after a `429` rate limit response.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    BadRequest400:
+      description: Malformed request syntax, missing required fields, or validation failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    Unauthorized401:
+      description: Missing, expired, or invalid Bearer token or API key.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    PaymentRequired402:
+      description: Billing entitlement, plan tier, or Stripe Checkout settlement required.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    Forbidden403:
+      description: Authenticated principal lacks permissions for this tenant or resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    NotFound404:
+      description: Requested resource does not exist or has been deleted.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    Conflict409:
+      description: Optimistic locking mismatch (`expected_version` stale), duplicate domain/key conflict, or mismatched `Idempotency-Key` payload.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+    TooManyRequests429:
+      description: Rate limit exceeded for this API key, user, or tenant.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfterHeader'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemError'
+
+  schemas:
+    ProblemError:
+      type: object
+      required: [type, title, status, detail, trace_id]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: ['string', 'null']
+        code:
+          type: ['string', 'null']
+        expected_version:
+          type: ['integer', 'null']
+        current_version:
+          type: ['integer', 'null']
+        trace_id:
+          type: string
+
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured-mode JSON envelope.
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+        source:
+          type: string
+          format: uri-reference
+        type:
+          type: string
+          examples:
+            - com.tera_rj.r31_f56.portal.created
+            - com.tera_rj.r31_f57.widget.created
+            - com.tera_rj.r31_f58.comment.created
+            - com.tera_rj.r31_f59.gate.created
+            - com.tera_rj.r31_f60.receipt.recorded
+        subject:
+          type: ['string', 'null']
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        tera_rj_version:
+          type: ['integer', 'null']
+          minimum: 1
+        tera_rj_idempotency_key:
+          type: ['string', 'null']
+        data:
+          type: object
+          additionalProperties: true
+
+    DeleteMutationResponse:
+      type: object
+      required: [id, deleted, version, event]
+      properties:
+        id:
+          type: string
+        deleted:
+          type: boolean
+          const: true
+        version:
+          type: integer
+          minimum: 1
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    BrandedDropOffPortal:
+      type: object
+      required: [id, tenant_id, custom_domain, mode, status, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        custom_domain:
+          type: string
+          format: hostname
+        tls_verified:
+          type: boolean
+        mode:
+          type: string
+          enum: [send, receive, send_receive]
+        branding_theme:
+          type: object
+          properties:
+            logo_url:
+              type: ['string', 'null']
+              format: uri
+            primary_color_hex:
+              type: ['string', 'null']
+              pattern: '^#[0-9A-Fa-f]{6}$'
+        status:
+          type: string
+          enum: [active, pending_dns, suspended]
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    BrandedDropOffPortalCreateRequest:
+      type: object
+      required: [custom_domain, mode]
+      properties:
+        custom_domain:
+          type: string
+          format: hostname
+        mode:
+          type: string
+          enum: [send, receive, send_receive]
+        branding_theme:
+          type: object
+          properties:
+            logo_url:
+              type: ['string', 'null']
+              format: uri
+            primary_color_hex:
+              type: ['string', 'null']
+              pattern: '^#[0-9A-Fa-f]{6}$'
+
+    BrandedDropOffPortalPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        custom_domain:
+          type: string
+          format: hostname
+        mode:
+          type: string
+          enum: [send, receive, send_receive]
+        status:
+          type: string
+          enum: [active, pending_dns, suspended]
+        branding_theme:
+          type: object
+          properties:
+            logo_url:
+              type: ['string', 'null']
+              format: uri
+            primary_color_hex:
+              type: ['string', 'null']
+              pattern: '^#[0-9A-Fa-f]{6}$'
+
+    EmbeddedUploadWidget:
+      type: object
+      required: [id, tenant_id, ticket_system, ticket_id, allowed_origins, max_file_size_mb, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        ticket_system:
+          type: string
+          enum: [r26, r21]
+        ticket_id:
+          type: string
+        allowed_origins:
+          type: array
+          items:
+            type: string
+            format: uri
+        max_file_size_mb:
+          type: integer
+          minimum: 1
+          maximum: 51200
+        auto_attach_comment:
+          type: boolean
+        embed_script_url:
+          type: string
+          format: uri
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    EmbeddedUploadWidgetCreateRequest:
+      type: object
+      required: [ticket_system, ticket_id, allowed_origins]
+      properties:
+        ticket_system:
+          type: string
+          enum: [r26, r21]
+        ticket_id:
+          type: string
+        allowed_origins:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+        max_file_size_mb:
+          type: integer
+          minimum: 1
+          maximum: 51200
+          default: 5120
+        auto_attach_comment:
+          type: boolean
+          default: true
+
+    EmbeddedUploadWidgetPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        ticket_system:
+          type: string
+          enum: [r26, r21]
+        ticket_id:
+          type: string
+        allowed_origins:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+        max_file_size_mb:
+          type: integer
+          minimum: 1
+          maximum: 51200
+        auto_attach_comment:
+          type: boolean
+
+    FrameAccurateReviewComment:
+      type: object
+      required: [id, asset_id, timecode_ms, body, resolved, author_id, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        asset_id:
+          type: string
+        timecode_ms:
+          type: integer
+          minimum: 0
+        frame_index:
+          type: ['integer', 'null']
+          minimum: 0
+        fps_rational:
+          type: ['string', 'null']
+          examples: ['24000/1001', '30/1']
+        body:
+          type: string
+        resolved:
+          type: boolean
+        author_id:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FrameAccurateReviewCommentCreateRequest:
+      type: object
+      required: [asset_id, timecode_ms, body]
+      properties:
+        asset_id:
+          type: string
+        timecode_ms:
+          type: integer
+          minimum: 0
+        frame_index:
+          type: ['integer', 'null']
+          minimum: 0
+        fps_rational:
+          type: ['string', 'null']
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+
+    FrameAccurateReviewCommentPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        timecode_ms:
+          type: integer
+          minimum: 0
+        frame_index:
+          type: ['integer', 'null']
+          minimum: 0
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        resolved:
+          type: boolean
+
+    PayToDownloadGate:
+      type: object
+      required: [id, delivery_id, stripe_price_id, amount_minor, currency, max_downloads_per_order, active, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        delivery_id:
+          type: string
+        stripe_price_id:
+          type: string
+        stripe_checkout_url:
+          type: ['string', 'null']
+          format: uri
+        amount_minor:
+          type: integer
+          minimum: 50
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        max_downloads_per_order:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PayToDownloadGateCreateRequest:
+      type: object
+      required: [delivery_id, stripe_price_id, amount_minor, currency]
+      properties:
+        delivery_id:
+          type: string
+        stripe_price_id:
+          type: string
+        amount_minor:
+          type: integer
+          minimum: 50
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        max_downloads_per_order:
+          type: integer
+          minimum: 1
+          default: 5
+        active:
+          type: boolean
+          default: true
+
+    PayToDownloadGatePatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        stripe_price_id:
+          type: string
+        amount_minor:
+          type: integer
+          minimum: 50
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        max_downloads_per_order:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+
+    DownloadReceiptHeatmap:
+      type: object
+      required: [id, delivery_id, recipient_hash, downloaded_at, bytes_served, verification_status, heatmap_buckets, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        delivery_id:
+          type: string
+        recipient_hash:
+          type: string
+        downloaded_at:
+          type: string
+          format: date-time
+        bytes_served:
+          type: integer
+          minimum: 0
+        region_code:
+          type: ['string', 'null']
+        verification_status:
+          type: string
+          enum: [verified, pending, flagged]
+        audit_note:
+          type: ['string', 'null']
+        heatmap_buckets:
+          type: array
+          items:
+            type: object
+            required: [bucket_start, count]
+            properties:
+              bucket_start:
+                type: string
+                format: date-time
+              count:
+                type: integer
+                minimum: 0
+              region_code:
+                type: ['string', 'null']
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DownloadReceiptHeatmapCreateRequest:
+      type: object
+      required: [delivery_id, recipient_hash, downloaded_at, bytes_served]
+      properties:
+        delivery_id:
+          type: string
+        recipient_hash:
+          type: string
+        downloaded_at:
+          type: string
+          format: date-time
+        bytes_served:
+          type: integer
+          minimum: 0
+        region_code:
+          type: ['string', 'null']
+        audit_note:
+          type: ['string', 'null']
+
+    DownloadReceiptHeatmapPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        verification_status:
+          type: string
+          enum: [verified, pending, flagged]
+        audit_note:
+          type: ['string', 'null']

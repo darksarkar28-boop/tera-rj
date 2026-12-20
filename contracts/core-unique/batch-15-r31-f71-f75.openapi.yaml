@@ -1,0 +1,905 @@
+openapi: 3.1.0
+info:
+  title: Tera RJ Core-Unique API — Batch 15 (R31-F71 to R31-F75)
+  version: 2.0.0
+  summary: OpenAPI 3.1 contract for Batch 15 endpoints (R31-F71 through R31-F75)
+  description: |
+    Part of #7 (R31-F71, R31-F72, R31-F73, R31-F74, R31-F75).
+
+    Defines CRUD operations (`GET`, `POST`, `PATCH`, `DELETE`) for the five
+    Batch 15 core-unique Tera RJ capabilities with Bearer/API-Key authentication,
+    `Idempotency-Key` enforcement on mutating requests, optimistic concurrency
+    control via `expected_version`, standardized error responses
+    (`400`/`401`/`403`/`404`/`409`/`429`), and CloudEvents 1.0 event envelopes.
+servers:
+  - url: https://api.tera-rj.example.com
+    description: Production API gateway
+  - url: https://staging-api.tera-rj.example.com
+    description: Staging API gateway
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+tags:
+  - name: R31-F71
+    description: Production file utility MCP server for P3-P8 agents
+  - name: R31-F72
+    description: R03 automated transfer-to-pipeline event triggers
+  - name: R31-F73
+    description: AI smart package summarizer and manifest generator
+  - name: R31-F74
+    description: One-click Docker and Cloudflare Workers sovereign self-host kit
+  - name: R31-F75
+    description: Automated egress cost optimizer with multi-bucket tiering
+paths:
+  /api/v2/tera_rj/production-file-utility-mcp-server-p3-p8-agents:
+    get:
+      operationId: getProductionFileUtilityMcpServerP3P8Agents
+      tags: [R31-F71]
+      summary: Retrieve production file utility MCP server configs (R31-F71)
+      description: Lists or fetches production file utility MCP server configurations for P3-P8 agents.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Successfully retrieved resource(s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createProductionFileUtilityMcpServerP3P8Agents
+      tags: [R31-F71]
+      summary: Create production file utility MCP server config (R31-F71)
+      description: Provisions a new production file utility MCP server configuration for P3-P8 agents.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMcpServerRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      operationId: updateProductionFileUtilityMcpServerP3P8Agents
+      tags: [R31-F71]
+      summary: Update production file utility MCP server config (R31-F71)
+      description: Partially updates a production file utility MCP server configuration using optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchMcpServerRequest'
+      responses:
+        '200':
+          description: Resource updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteProductionFileUtilityMcpServerP3P8Agents
+      tags: [R31-F71]
+      summary: Delete production file utility MCP server config (R31-F71)
+      description: Deletes a production file utility MCP server configuration guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Resource deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v2/tera_rj/r03-automated-transfer-to-pipeline-event-triggers:
+    get:
+      operationId: getR03AutomatedTransferToPipelineEventTriggers
+      tags: [R31-F72]
+      summary: Retrieve R03 transfer-to-pipeline event triggers (R31-F72)
+      description: Lists or fetches R03 automated transfer-to-pipeline event trigger rules.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Successfully retrieved resource(s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createR03AutomatedTransferToPipelineEventTriggers
+      tags: [R31-F72]
+      summary: Create R03 transfer-to-pipeline event trigger (R31-F72)
+      description: Registers a new automated transfer-to-pipeline event trigger rule.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePipelineTriggerRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      operationId: updateR03AutomatedTransferToPipelineEventTriggers
+      tags: [R31-F72]
+      summary: Update R03 transfer-to-pipeline event trigger (R31-F72)
+      description: Updates an existing event trigger rule with optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchPipelineTriggerRequest'
+      responses:
+        '200':
+          description: Resource updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteR03AutomatedTransferToPipelineEventTriggers
+      tags: [R31-F72]
+      summary: Delete R03 transfer-to-pipeline event trigger (R31-F72)
+      description: Removes an automated transfer-to-pipeline event trigger rule guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Resource deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v2/tera_rj/ai-smart-package-summarizer-manifest-generator:
+    get:
+      operationId: getAiSmartPackageSummarizerManifestGenerator
+      tags: [R31-F73]
+      summary: Retrieve smart package summaries and manifests (R31-F73)
+      description: Lists or fetches AI-generated smart package summaries and manifests.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Successfully retrieved resource(s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createAiSmartPackageSummarizerManifestGenerator
+      tags: [R31-F73]
+      summary: Generate smart package summary and manifest (R31-F73)
+      description: Submits a package for AI summarization and manifest generation.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateManifestJobRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      operationId: updateAiSmartPackageSummarizerManifestGenerator
+      tags: [R31-F73]
+      summary: Update smart package summary or manifest (R31-F73)
+      description: Patches a package summary or manifest record with optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchManifestJobRequest'
+      responses:
+        '200':
+          description: Resource updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteAiSmartPackageSummarizerManifestGenerator
+      tags: [R31-F73]
+      summary: Delete smart package summary or manifest (R31-F73)
+      description: Deletes a generated package summary and manifest guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Resource deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v2/tera_rj/one-click-docker-cf-workers-sovereign-self-host-kit:
+    get:
+      operationId: getOneClickDockerCfWorkersSovereignSelfHostKit
+      tags: [R31-F74]
+      summary: Retrieve sovereign self-host kit deployments (R31-F74)
+      description: Lists or fetches Docker and Cloudflare Workers sovereign self-host kit configurations.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Successfully retrieved resource(s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createOneClickDockerCfWorkersSovereignSelfHostKit
+      tags: [R31-F74]
+      summary: Provision sovereign self-host kit deployment (R31-F74)
+      description: Creates a new Docker or Cloudflare Workers sovereign self-host bundle configuration.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSelfHostKitRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      operationId: updateOneClickDockerCfWorkersSovereignSelfHostKit
+      tags: [R31-F74]
+      summary: Update sovereign self-host kit deployment (R31-F74)
+      description: Updates a sovereign self-host kit configuration using optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchSelfHostKitRequest'
+      responses:
+        '200':
+          description: Resource updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteOneClickDockerCfWorkersSovereignSelfHostKit
+      tags: [R31-F74]
+      summary: Delete sovereign self-host kit deployment (R31-F74)
+      description: Deletes a sovereign self-host kit configuration guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Resource deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v2/tera_rj/automated-egress-cost-optimizer-multi-bucket-tiering:
+    get:
+      operationId: getAutomatedEgressCostOptimizerMultiBucketTiering
+      tags: [R31-F75]
+      summary: Retrieve egress cost optimizer policies (R31-F75)
+      description: Lists or fetches automated egress cost optimizer and multi-bucket tiering policies.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Successfully retrieved resource(s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createAutomatedEgressCostOptimizerMultiBucketTiering
+      tags: [R31-F75]
+      summary: Create egress cost optimizer policy (R31-F75)
+      description: Creates a multi-bucket tiering and egress cost optimization policy.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEgressOptimizerRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      operationId: updateAutomatedEgressCostOptimizerMultiBucketTiering
+      tags: [R31-F75]
+      summary: Update egress cost optimizer policy (R31-F75)
+      description: Updates a multi-bucket tiering and egress cost optimization policy with optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchEgressOptimizerRequest'
+      responses:
+        '200':
+          description: Resource updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteAutomatedEgressCostOptimizerMultiBucketTiering
+      tags: [R31-F75]
+      summary: Delete egress cost optimizer policy (R31-F75)
+      description: Deletes an egress cost optimization policy guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Resource deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth 2.0 / JWT Bearer token authentication.
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Service-to-service API key authentication.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique client-generated key (e.g. UUID v4) ensuring safe retries on mutating requests.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    ResourceIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Optional identifier to fetch a single resource.
+      schema:
+        type: string
+    ResourceIdRequiredQuery:
+      name: id
+      in: query
+      required: true
+      description: Identifier of the resource to delete.
+      schema:
+        type: string
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: Optimistic locking version expected on the target resource.
+      schema:
+        type: integer
+        minimum: 1
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request syntax, headers, or payload validation error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+    Unauthorized:
+      description: Missing or invalid Bearer token or API key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+    Forbidden:
+      description: Authenticated principal lacks permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+    Conflict:
+      description: Version conflict (`expected_version` mismatch) or idempotency key conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+    TooManyRequests:
+      description: Rate limit exceeded. Retry after the indicated interval.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventError'
+
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: Standard CloudEvents 1.0 JSON envelope.
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          description: Unique event identifier.
+        source:
+          type: string
+          format: uri-reference
+          description: Event producer URI.
+        type:
+          type: string
+          description: Reverse-DNS CloudEvent type (e.g. `com.tera_rj.batch15.resource.updated`).
+        subject:
+          type: string
+          description: Target resource identifier.
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        data:
+          type: object
+          additionalProperties: true
+
+    CloudEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [resource_id, version, status]
+              properties:
+                resource_id:
+                  type: string
+                version:
+                  type: integer
+                  minimum: 1
+                status:
+                  type: string
+                  enum: [active, pending, completed, deleted]
+                payload:
+                  type: object
+                  additionalProperties: true
+
+    CloudEventError:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [code, message]
+              properties:
+                code:
+                  type: string
+                message:
+                  type: string
+                details:
+                  type: object
+                  additionalProperties: true
+                request_id:
+                  type: string
+
+    OptimisticPatchBase:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Expected current version for optimistic concurrency control.
+
+    CreateMcpServerRequest:
+      type: object
+      required: [name, agent_tiers]
+      properties:
+        name:
+          type: string
+        agent_tiers:
+          type: array
+          items:
+            type: string
+            enum: [P3, P4, P5, P6, P7, P8]
+        transport:
+          type: string
+          enum: [stdio, sse, streamable-http]
+          default: streamable-http
+        enabled_tools:
+          type: array
+          items:
+            type: string
+
+    PatchMcpServerRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticPatchBase'
+        - type: object
+          properties:
+            name:
+              type: string
+            agent_tiers:
+              type: array
+              items:
+                type: string
+                enum: [P3, P4, P5, P6, P7, P8]
+            transport:
+              type: string
+              enum: [stdio, sse, streamable-http]
+            enabled_tools:
+              type: array
+              items:
+                type: string
+
+    CreatePipelineTriggerRequest:
+      type: object
+      required: [name, source_bucket, target_pipeline_id]
+      properties:
+        name:
+          type: string
+        source_bucket:
+          type: string
+        target_pipeline_id:
+          type: string
+        event_filter:
+          type: object
+          additionalProperties: true
+        enabled:
+          type: boolean
+          default: true
+
+    PatchPipelineTriggerRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticPatchBase'
+        - type: object
+          properties:
+            name:
+              type: string
+            source_bucket:
+              type: string
+            target_pipeline_id:
+              type: string
+            event_filter:
+              type: object
+              additionalProperties: true
+            enabled:
+              type: boolean
+
+    CreateManifestJobRequest:
+      type: object
+      required: [package_uri, include_summary]
+      properties:
+        package_uri:
+          type: string
+          format: uri
+        include_summary:
+          type: boolean
+          default: true
+        manifest_format:
+          type: string
+          enum: [json, yaml, spdx]
+          default: json
+        model_profile:
+          type: string
+
+    PatchManifestJobRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticPatchBase'
+        - type: object
+          properties:
+            include_summary:
+              type: boolean
+            manifest_format:
+              type: string
+              enum: [json, yaml, spdx]
+            status:
+              type: string
+              enum: [pending, active, completed]
+
+    CreateSelfHostKitRequest:
+      type: object
+      required: [deployment_name, runtime]
+      properties:
+        deployment_name:
+          type: string
+        runtime:
+          type: string
+          enum: [docker-compose, cloudflare-workers, hybrid]
+        region_policy:
+          type: string
+        custom_domain:
+          type: string
+
+    PatchSelfHostKitRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticPatchBase'
+        - type: object
+          properties:
+            deployment_name:
+              type: string
+            runtime:
+              type: string
+              enum: [docker-compose, cloudflare-workers, hybrid]
+            region_policy:
+              type: string
+            custom_domain:
+              type: string
+
+    CreateEgressOptimizerRequest:
+      type: object
+      required: [policy_name, buckets, max_monthly_egress_usd]
+      properties:
+        policy_name:
+          type: string
+        buckets:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        max_monthly_egress_usd:
+          type: number
+          minimum: 0
+        tiering_rules:
+          type: array
+          items:
+            type: object
+            required: [target_tier, after_days]
+            properties:
+              target_tier:
+                type: string
+                enum: [hot, infrequent, archive, deep_archive]
+              after_days:
+                type: integer
+                minimum: 0
+
+    PatchEgressOptimizerRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticPatchBase'
+        - type: object
+          properties:
+            policy_name:
+              type: string
+            buckets:
+              type: array
+              items:
+                type: string
+            max_monthly_egress_usd:
+              type: number
+              minimum: 0
+            tiering_rules:
+              type: array
+              items:
+                type: object
+                required: [target_tier, after_days]
+                properties:
+                  target_tier:
+                    type: string
+                    enum: [hot, infrequent, archive, deep_archive]
+                  after_days:
+                    type: integer
+                    minimum: 0

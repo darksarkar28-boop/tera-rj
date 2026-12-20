@@ -1,0 +1,10 @@
+# Governance, CI, security, and core infrastructure ownership
+/.github/workflows/ @darksarkar28-boop
+/scripts/ci/ @darksarkar28-boop
+/ci/ @darksarkar28-boop
+/docs/engineering/ @darksarkar28-boop
+/server/utils/authGuard.ts @darksarkar28-boop
+/server/utils/env.ts @darksarkar28-boop
+/server/utils/db.ts @darksarkar28-boop
+/AGENTS.md @darksarkar28-boop
+/CONTRIBUTING.md @darksarkar28-boop

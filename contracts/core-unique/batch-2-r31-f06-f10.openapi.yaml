@@ -1,0 +1,1051 @@
+openapi: 3.1.0
+info:
+  title: rj-terabox Batch 2 Unified API (R31-F06 to R31-F10)
+  version: 1.0.0
+  description: >-
+    OpenAPI 3.1.0 contract for Batch 2 unified endpoints covering expiring encrypted share vaults,
+    mobile-first PWA stream player, batch link verification metadata UI, AuthZed ReBAC tenant
+    isolation, and unified AI router with DLP guardrails.
+servers:
+  - url: /
+    description: Mounted Nuxt 3 Nitro server origin
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
+tags:
+  - name: R31-F06
+    description: Expiring Encrypted Share Vaults
+  - name: R31-F07
+    description: Mobile-First PWA Stream Player
+  - name: R31-F08
+    description: Batch Link Verification and Metadata UI
+  - name: R31-F09
+    description: AuthZed ReBAC Tenant Isolation
+  - name: R31-F10
+    description: Unified AI Router and DLP Guardrails
+
+paths:
+  /api/v2/tera_rj/expiring-encrypted-share-vaults-r08:
+    post:
+      tags: [R31-F06]
+      operationId: createR31F06Record
+      summary: Create an expiring encrypted share vault record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F06CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F06]
+      operationId: listR31F06Records
+      summary: List expiring encrypted share vault records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/QueryFilterParam'
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F06]
+      operationId: updateR31F06Record
+      summary: Update an expiring encrypted share vault record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F06]
+      operationId: softDeleteR31F06Record
+      summary: Soft-delete an expiring encrypted share vault record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/mobile-first-pwa-stream-player:
+    post:
+      tags: [R31-F07]
+      operationId: createR31F07Record
+      summary: Create a mobile-first PWA stream player session record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F07CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F07]
+      operationId: listR31F07Records
+      summary: List mobile-first PWA stream player records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F07]
+      operationId: updateR31F07Record
+      summary: Update a mobile-first PWA stream player record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F07]
+      operationId: softDeleteR31F07Record
+      summary: Soft-delete a mobile-first PWA stream player record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/batch-link-verification-metadata-ui:
+    post:
+      tags: [R31-F08]
+      operationId: createR31F08Record
+      summary: Create a batch link verification and metadata job record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F08CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F08]
+      operationId: listR31F08Records
+      summary: List batch link verification records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F08]
+      operationId: updateR31F08Record
+      summary: Update a batch link verification record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F08]
+      operationId: softDeleteR31F08Record
+      summary: Soft-delete a batch link verification record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/r22-authzed-rebac-tenant-isolation:
+    post:
+      tags: [R31-F09]
+      operationId: createR31F09Record
+      summary: Create an AuthZed ReBAC tenant isolation relationship record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F09CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F09]
+      operationId: listR31F09Records
+      summary: List AuthZed ReBAC tenant isolation records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F09]
+      operationId: updateR31F09Record
+      summary: Update an AuthZed ReBAC tenant isolation record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F09]
+      operationId: softDeleteR31F09Record
+      summary: Soft-delete an AuthZed ReBAC tenant isolation record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/r38-unified-ai-router-dlp-guardrails:
+    post:
+      tags: [R31-F10]
+      operationId: createR31F10Record
+      summary: Create a unified AI router and DLP guardrails execution record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F10CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F10]
+      operationId: listR31F10Records
+      summary: List unified AI router records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F10]
+      operationId: updateR31F10Record
+      summary: Update a unified AI router and DLP guardrails record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F10]
+      operationId: softDeleteR31F10Record
+      summary: Soft-delete a unified AI router and DLP guardrails record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Static or rotated tenant API key passed in x-api-key header.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Authenticated user or service session token passed via Authorization Bearer header.
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key ensuring safe retries for mutating requests.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    RecordIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Target persisted state record identifier.
+      schema:
+        type: string
+        minLength: 1
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: false
+      description: Expected optimistic-lock version for conflict detection.
+      schema:
+        type: integer
+        minimum: 1
+    QueryFilterParam:
+      name: q
+      in: query
+      required: false
+      description: Optional query filter string for vault search.
+      schema:
+        type: string
+        maxLength: 256
+    IncludeDeletedQuery:
+      name: include_deleted
+      in: query
+      required: false
+      description: Include soft-deleted records in GET responses.
+      schema:
+        type: boolean
+        default: false
+    SimulatePoolDegradedQuery:
+      name: simulate_pool_degraded
+      in: query
+      required: false
+      description: Force degraded provider pool fallback simulation for verification.
+      schema:
+        type: boolean
+        default: false
+
+  responses:
+    CreatedStateResponse:
+      description: Record created or replayed via Idempotency-Key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MutationStateResponse'
+    UpdatedStateResponse:
+      description: Record updated with incremented optimistic-lock version
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MutationStateResponse'
+    SoftDeletedStateResponse:
+      description: Record soft-deleted and tombstoned
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SoftDeleteResponse'
+    ListOrStreamStateResponse:
+      description: List of persisted state records or CloudEvents 1.0 SSE stream
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ListStateResponse'
+        text/event-stream:
+          schema:
+            $ref: '#/components/schemas/CloudEventSseFrame'
+          examples:
+            cloudEventStream:
+              summary: CloudEvents 1.0 SSE frame
+              value: >-
+                event: cloudevent
+                id: evt-r31-batch2-0001
+                data: {"specversion":"1.0","id":"evt-r31-batch2-0001","source":"/api/v2/tera_rj/expiring-encrypted-share-vaults-r08","type":"com.aether.r31.expiring_encrypted_share_vaults_r08.v1","datacontenttype":"application/json","time":"2026-12-19T00:00:00Z","data":{"id":"rec-001","feature_id":"R31-F06","schema_version":"internal.core.v1","status":"active","version":1,"audit_checksum":"sha256-example"}}
+    ValidationErrorResponse:
+      description: Invalid request schema or payload (400)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UnauthorizedErrorResponse:
+      description: Missing or invalid API key or Bearer token (401)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ForbiddenErrorResponse:
+      description: Authenticated principal lacks permission for target resource (403)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFoundErrorResponse:
+      description: Target record not found (404)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    VersionConflictErrorResponse:
+      description: Optimistic-lock expected_version or idempotency conflict (409)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimitErrorResponse:
+      description: Quota or rate limit exceeded (429)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ProviderUnavailableErrorResponse:
+      description: Upstream provider pool unavailable or degraded (503)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            providerUnavailable:
+              summary: Degraded pool fallback error envelope
+              value:
+                code: OWN18_PROVIDER_UNAVAILABLE
+                message: Upstream provider pool degraded; fallback response triggered.
+                retryable: true
+                degraded_fallback: true
+                trace_id: trc-r31-batch2-0001
+
+  schemas:
+    Batch2FeatureCode:
+      type: string
+      enum:
+        - R31-F06
+        - R31-F07
+        - R31-F08
+        - R31-F09
+        - R31-F10
+
+    Batch2EventType:
+      type: string
+      enum:
+        - com.aether.r31.expiring_encrypted_share_vaults_r08.v1
+        - com.aether.r31.mobile_first_pwa_stream_player.v1
+        - com.aether.r31.batch_link_verification_metadata_ui.v1
+        - com.aether.r31.r22_authzed_rebac_tenant_isolation.v1
+        - com.aether.r31.r38_unified_ai_router_dlp_guardrails.v1
+
+    BaseCreateRequest:
+      type: object
+      required:
+        - schema_version
+        - feature_id
+      properties:
+        schema_version:
+          type: string
+          const: internal.core.v1
+        feature_id:
+          $ref: '#/components/schemas/Batch2FeatureCode'
+        simulate_pool_degraded:
+          type: boolean
+          default: false
+
+    R31F06CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - vault_name
+            - ttl_seconds
+          properties:
+            vault_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+            ttl_seconds:
+              type: integer
+              minimum: 60
+              maximum: 2592000
+              default: 3600
+            encrypt:
+              type: boolean
+              default: true
+            query_filter:
+              type: string
+              maxLength: 256
+
+    R31F07CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - stream_url
+            - target_id
+          properties:
+            stream_url:
+              type: string
+              format: uri
+            quality_ladder:
+              type: array
+              items:
+                type: string
+              default: [360p, 720p, 1080p]
+            target_id:
+              type: string
+              minLength: 1
+            offline_cache:
+              type: boolean
+              default: true
+
+    R31F08CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - links
+            - abi_version
+          properties:
+            links:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                format: uri
+            abi_version:
+              type: string
+              minLength: 1
+            cpu_quota_ms:
+              type: integer
+              minimum: 100
+              default: 2500
+            ram_quota_mb:
+              type: integer
+              minimum: 32
+              default: 256
+
+    R31F09CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - resource_type
+            - resource_id
+            - relation
+            - subject_type
+            - subject_id
+          properties:
+            resource_type:
+              type: string
+              minLength: 1
+            resource_id:
+              type: string
+              minLength: 1
+            relation:
+              type: string
+              minLength: 1
+            subject_type:
+              type: string
+              minLength: 1
+            subject_id:
+              type: string
+              minLength: 1
+            outbox_replay:
+              type: boolean
+              default: false
+
+    R31F10CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - prompt_text
+            - task_tier
+            - max_cost_usd
+          properties:
+            prompt_text:
+              type: string
+              minLength: 1
+            task_tier:
+              type: string
+              enum: [economy, balanced, reasoning]
+              default: balanced
+            max_cost_usd:
+              type: number
+              exclusiveMinimum: 0
+            dlp_redaction:
+              type: boolean
+              default: true
+
+    UpdateStateRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+        - payload
+      properties:
+        id:
+          type: string
+        schema_version:
+          type: string
+          const: internal.core.v1
+        feature_id:
+          $ref: '#/components/schemas/Batch2FeatureCode'
+        expected_version:
+          type: integer
+          minimum: 1
+        simulate_pool_degraded:
+          type: boolean
+          default: false
+        payload:
+          type: object
+          additionalProperties: true
+
+    PersistedStateRecord:
+      type: object
+      required:
+        - id
+        - feature_id
+        - schema_version
+        - status
+        - version
+        - audit_checksum
+        - payload
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+        feature_id:
+          $ref: '#/components/schemas/Batch2FeatureCode'
+        schema_version:
+          type: string
+          const: internal.core.v1
+        status:
+          type: string
+          enum: [active, degraded_fallback, soft_deleted]
+        version:
+          type: integer
+          minimum: 1
+        audit_checksum:
+          type: string
+          description: Deterministic SHA-256 checksum covering persisted record state.
+        idempotency_key:
+          type: string
+        degraded:
+          type: boolean
+          default: false
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: ['string', 'null']
+          format: date-time
+
+    CloudEventEnvelope:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+        source:
+          type: string
+          format: uri-reference
+          example: /api/v2/tera_rj/expiring-encrypted-share-vaults-r08
+        type:
+          $ref: '#/components/schemas/Batch2EventType'
+        datacontenttype:
+          type: string
+          default: application/json
+        subject:
+          type: string
+        time:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/PersistedStateRecord'
+
+    CloudEventSseFrame:
+      type: string
+      description: Server-Sent Event frame carrying a JSON-encoded CloudEvents 1.0 envelope.
+
+    MutationStateResponse:
+      type: object
+      required:
+        - record
+        - event
+      properties:
+        record:
+          $ref: '#/components/schemas/PersistedStateRecord'
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+        idempotent_replay:
+          type: boolean
+          default: false
+        degraded:
+          type: boolean
+          default: false
+
+    ListStateResponse:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersistedStateRecord'
+        total:
+          type: integer
+          minimum: 0
+        degraded:
+          type: boolean
+          default: false
+        fallback_reason:
+          type: string
+
+    SoftDeleteResponse:
+      type: object
+      required:
+        - id
+        - deleted
+        - version
+        - audit_checksum
+        - deleted_at
+        - event
+      properties:
+        id:
+          type: string
+        deleted:
+          type: boolean
+          const: true
+        version:
+          type: integer
+          minimum: 1
+        audit_checksum:
+          type: string
+        deleted_at:
+          type: string
+          format: date-time
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    ErrorEnvelope:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - OWN18_PROVIDER_UNAVAILABLE
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - VERSION_CONFLICT
+            - RATE_LIMIT_EXCEEDED
+            - INTERNAL_ERROR
+        message:
+          type: string
+        retryable:
+          type: boolean
+          default: false
+        degraded_fallback:
+          type: boolean
+          default: false
+        trace_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: object
+          additionalProperties: true

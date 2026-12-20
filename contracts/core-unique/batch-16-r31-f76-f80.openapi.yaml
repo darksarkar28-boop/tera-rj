@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: tera-rj Batch 16 (R31-F76..R31-F80) Production API
+  version: 1.0.0
+paths:
+  /api/v2/tera_rj/offline-capable-pwa-utility-suite-local-first-tools:
+    get:
+      summary: List or get offline-capable-pwa-utility-suite-local-first-tools
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+    post:
+      summary: Create or replay offline-capable-pwa-utility-suite-local-first-tools
+      responses:
+        '201': { description: Created }
+        '200': { description: Replayed }
+        '400': { description: Validation Error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '409': { description: Conflict }
+        '429': { description: Rate Limited }
+    patch:
+      summary: Optimistically update offline-capable-pwa-utility-suite-local-first-tools
+      responses:
+        '200': { description: Updated }
+        '409': { description: Version Conflict }
+    delete:
+      summary: Soft-delete offline-capable-pwa-utility-suite-local-first-tools
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }
+  /api/v2/tera_rj/r43-pdf-utility-r01-export-seamless-handoff-bar:
+    get:
+      summary: List or get r43-pdf-utility-r01-export-seamless-handoff-bar
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+    post:
+      summary: Create or replay r43-pdf-utility-r01-export-seamless-handoff-bar
+      responses:
+        '201': { description: Created }
+        '200': { description: Replayed }
+        '400': { description: Validation Error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '409': { description: Conflict }
+        '429': { description: Rate Limited }
+    patch:
+      summary: Optimistically update r43-pdf-utility-r01-export-seamless-handoff-bar
+      responses:
+        '200': { description: Updated }
+        '409': { description: Version Conflict }
+    delete:
+      summary: Soft-delete r43-pdf-utility-r01-export-seamless-handoff-bar
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }
+  /api/v2/tera_rj/air-gapped-lan-peer-to-peer-drop-portal-mdns-qr:
+    get:
+      summary: List or get air-gapped-lan-peer-to-peer-drop-portal-mdns-qr
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+    post:
+      summary: Create or replay air-gapped-lan-peer-to-peer-drop-portal-mdns-qr
+      responses:
+        '201': { description: Created }
+        '200': { description: Replayed }
+        '400': { description: Validation Error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '409': { description: Conflict }
+        '429': { description: Rate Limited }
+    patch:
+      summary: Optimistically update air-gapped-lan-peer-to-peer-drop-portal-mdns-qr
+      responses:
+        '200': { description: Updated }
+        '409': { description: Version Conflict }
+    delete:
+      summary: Soft-delete air-gapped-lan-peer-to-peer-drop-portal-mdns-qr
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }
+  /api/v2/tera_rj/open-weight-ai-model-research-commercial-license-registry:
+    get:
+      summary: List or get open-weight-ai-model-research-commercial-license-registry
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+    post:
+      summary: Create or replay open-weight-ai-model-research-commercial-license-registry
+      responses:
+        '201': { description: Created }
+        '200': { description: Replayed }
+        '400': { description: Validation Error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '409': { description: Conflict }
+        '429': { description: Rate Limited }
+    patch:
+      summary: Optimistically update open-weight-ai-model-research-commercial-license-registry
+      responses:
+        '200': { description: Updated }
+        '409': { description: Version Conflict }
+    delete:
+      summary: Soft-delete open-weight-ai-model-research-commercial-license-registry
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }
+  /api/v2/tera_rj/autonomous-natural-language-ai-execution-terabox-hub-mcp:
+    get:
+      summary: List or get autonomous-natural-language-ai-execution-terabox-hub-mcp
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+    post:
+      summary: Create or replay autonomous-natural-language-ai-execution-terabox-hub-mcp
+      responses:
+        '201': { description: Created }
+        '200': { description: Replayed }
+        '400': { description: Validation Error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '409': { description: Conflict }
+        '429': { description: Rate Limited }
+    patch:
+      summary: Optimistically update autonomous-natural-language-ai-execution-terabox-hub-mcp
+      responses:
+        '200': { description: Updated }
+        '409': { description: Version Conflict }
+    delete:
+      summary: Soft-delete autonomous-natural-language-ai-execution-terabox-hub-mcp
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }

@@ -1,0 +1,1539 @@
+openapi: 3.1.0
+info:
+  title: Tera-RJ Core Unique API - Batch 11 (R31-F51 to R31-F55)
+  version: 2.0.0
+  description: |
+    OpenAPI 3.1 contract for Tera-RJ Batch 11 endpoints covering authorized OAuth cloud drive
+    multi-stream acceleration, zero-local-bandwidth server-to-server cloud copies, signed ephemeral
+    direct link generation with bandwidth caps, smart regional edge caching / multi-CDN prefetch,
+    and R13 desktop companion one-click deep-link handoff.
+
+    Part of #7 (R31-F51, R31-F52, R31-F53, R31-F54, R31-F55)
+  license:
+    name: Proprietary
+servers:
+  - url: https://api.tera-rj.example.com
+    description: Production API gateway
+  - url: https://staging-api.tera-rj.example.com
+    description: Staging API gateway
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+tags:
+  - name: R31-F51
+    description: Authorized OAuth cloud drive multi-stream accelerator
+  - name: R31-F52
+    description: Multi-cloud direct server-to-server copy (zero local bandwidth)
+  - name: R31-F53
+    description: Signed ephemeral direct link generator with bandwidth cap
+  - name: R31-F54
+    description: Smart regional edge caching and multi-CDN prefetch
+  - name: R31-F55
+    description: R13 desktop companion one-click deep-link handoff
+
+paths:
+  /api/v2/tera_rj/authorized-oauth-cloud-drive-multi-stream-accelerator:
+    get:
+      tags: [R31-F51]
+      operationId: getAuthorizedOauthCloudDriveMultiStreamAccelerator
+      summary: Retrieve OAuth cloud drive multi-stream accelerator configuration or jobs
+      description: Fetches the current state, throughput metrics, and active stream profiles for R31-F51.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Accelerator state retrieved successfully
+          headers:
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventAcceleratorListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F51]
+      operationId: createAuthorizedOauthCloudDriveMultiStreamAccelerator
+      summary: Start an authorized OAuth cloud drive multi-stream acceleration session
+      description: Creates a new multi-stream acceleration session using a scoped OAuth grant.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceleratorCreateRequest'
+      responses:
+        '201':
+          description: Acceleration session created
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventAcceleratorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F51]
+      operationId: updateAuthorizedOauthCloudDriveMultiStreamAccelerator
+      summary: Update an active multi-stream acceleration session
+      description: Adjusts stream concurrency or OAuth session parameters using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceleratorPatchRequest'
+      responses:
+        '200':
+          description: Acceleration session updated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventAcceleratorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F51]
+      operationId: deleteAuthorizedOauthCloudDriveMultiStreamAccelerator
+      summary: Cancel and remove a multi-stream acceleration session
+      description: Terminates the session and revokes ephemeral worker stream tokens. Enforces `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQueryRequired'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Acceleration session deleted
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDeletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/multi-cloud-direct-server-to-server-copy-zero-local-bw:
+    get:
+      tags: [R31-F52]
+      operationId: getMultiCloudDirectServerToServerCopy
+      summary: Retrieve server-to-server cloud copy jobs
+      description: Lists or fetches zero-local-bandwidth server-to-server transfer jobs for R31-F52.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Copy jobs retrieved successfully
+          headers:
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventServerCopyListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F52]
+      operationId: createMultiCloudDirectServerToServerCopy
+      summary: Initiate a direct server-to-server copy job
+      description: Schedules a direct provider-to-provider transfer without routing payload bytes through the client.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServerCopyCreateRequest'
+      responses:
+        '201':
+          description: Server-to-server copy job created
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventServerCopyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F52]
+      operationId: updateMultiCloudDirectServerToServerCopy
+      summary: Update a direct server-to-server copy job
+      description: Updates job priority, pause/resume state, or retry policy with optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServerCopyPatchRequest'
+      responses:
+        '200':
+          description: Copy job updated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventServerCopyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F52]
+      operationId: deleteMultiCloudDirectServerToServerCopy
+      summary: Abort and delete a direct server-to-server copy job
+      description: Cancels in-flight remote copy segments and removes job metadata. Enforces `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQueryRequired'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Copy job deleted
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDeletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/signed-ephemeral-direct-link-generator-bandwidth-cap:
+    get:
+      tags: [R31-F53]
+      operationId: getSignedEphemeralDirectLink
+      summary: Retrieve signed ephemeral direct link metadata
+      description: Returns active or expired ephemeral link metadata and bandwidth-cap consumption for R31-F53.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Ephemeral direct links retrieved successfully
+          headers:
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEphemeralLinkListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F53]
+      operationId: createSignedEphemeralDirectLink
+      summary: Generate a signed ephemeral direct link with bandwidth cap
+      description: Mints a short-lived signed direct URL constrained by TTL, max downloads, and bytes-per-second cap.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EphemeralLinkCreateRequest'
+      responses:
+        '201':
+          description: Ephemeral direct link generated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEphemeralLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F53]
+      operationId: updateSignedEphemeralDirectLink
+      summary: Update bandwidth cap or expiry of an ephemeral direct link
+      description: Updates link constraints with optimistic locking (`expected_version`). Returns 410 if already expired.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EphemeralLinkPatchRequest'
+      responses:
+        '200':
+          description: Ephemeral direct link updated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEphemeralLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F53]
+      operationId: deleteSignedEphemeralDirectLink
+      summary: Revoke a signed ephemeral direct link
+      description: Immediately invalidates the signing token and marks the resource gone. Enforces `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQueryRequired'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Ephemeral direct link revoked
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDeletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/smart-regional-edge-caching-multi-cdn-prefetch:
+    get:
+      tags: [R31-F54]
+      operationId: getSmartRegionalEdgeCachingMultiCdnPrefetch
+      summary: Retrieve regional edge caching and multi-CDN prefetch plans
+      description: Returns cache warming status, regional POP placement, and hit-ratio telemetry for R31-F54.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Prefetch plans retrieved successfully
+          headers:
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEdgePrefetchListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F54]
+      operationId: createSmartRegionalEdgeCachingMultiCdnPrefetch
+      summary: Create a smart regional edge caching / multi-CDN prefetch plan
+      description: Schedules regional POP warm-up across configured CDN providers.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdgePrefetchCreateRequest'
+      responses:
+        '201':
+          description: Edge prefetch plan created
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEdgePrefetchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F54]
+      operationId: updateSmartRegionalEdgeCachingMultiCdnPrefetch
+      summary: Update a regional edge caching / multi-CDN prefetch plan
+      description: Modifies target regions, CDN weights, or TTL policies using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdgePrefetchPatchRequest'
+      responses:
+        '200':
+          description: Edge prefetch plan updated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEdgePrefetchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F54]
+      operationId: deleteSmartRegionalEdgeCachingMultiCdnPrefetch
+      summary: Cancel prefetch and purge regional edge cache entry
+      description: Cancels active warm-up and issues cache invalidation. Enforces `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQueryRequired'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Edge prefetch plan deleted
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDeletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/r13-desktop-companion-one-click-deep-link-handoff:
+    get:
+      tags: [R31-F55]
+      operationId: getR13DesktopCompanionHandoff
+      summary: Retrieve R13 desktop companion deep-link handoff tickets
+      description: Fetches pending, claimed, or expired desktop handoff sessions for R31-F55.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Handoff tickets retrieved successfully
+          headers:
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDesktopHandoffListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F55]
+      operationId: createR13DesktopCompanionHandoff
+      summary: Create a one-click R13 desktop companion deep-link handoff
+      description: Generates a signed `tera-rj://` one-click deep-link payload bound to an authorized transfer session.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesktopHandoffCreateRequest'
+      responses:
+        '201':
+          description: Desktop handoff ticket created
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDesktopHandoffResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F55]
+      operationId: updateR13DesktopCompanionHandoff
+      summary: Update or acknowledge a desktop companion handoff ticket
+      description: Transitions ticket state (e.g., acknowledged, launched, failed) using optimistic locking (`expected_version`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesktopHandoffPatchRequest'
+      responses:
+        '200':
+          description: Desktop handoff ticket updated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDesktopHandoffResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F55]
+      operationId: deleteR13DesktopCompanionHandoff
+      summary: Revoke and delete a desktop companion handoff ticket
+      description: Invalidates the one-click deep-link nonce and removes the ticket. Enforces `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/ResourceIdQueryRequired'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Desktop handoff ticket deleted
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventDeletionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth 2.0 / OIDC Bearer JWT token
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Service or tenant API key
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key (UUID v4 or opaque string) ensuring safe retries on mutating requests.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Optional end-to-end distributed tracing correlation identifier.
+      schema:
+        type: string
+        format: uuid
+    ResourceIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Optional resource identifier to fetch or target a specific item.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    ResourceIdQueryRequired:
+      name: id
+      in: query
+      required: true
+      description: Identifier of the target resource to delete.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: Optimistic concurrency control version expected on the target resource before deletion.
+      schema:
+        type: integer
+        minimum: 1
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+
+  headers:
+    IdempotencyKeyEcho:
+      description: Echoed idempotency key used to process or replay the request.
+      schema:
+        type: string
+    ETag:
+      description: Entity tag corresponding to the resource version.
+      schema:
+        type: string
+    RateLimitRemaining:
+      description: Remaining requests in the current rate-limit window.
+      schema:
+        type: integer
+        minimum: 0
+    RetryAfter:
+      description: Seconds to wait before retrying after rate limiting.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Malformed request, missing required parameters, or validation error (400)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    Unauthorized:
+      description: Missing or invalid Bearer JWT or API key (401)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    Forbidden:
+      description: Authenticated principal lacks required scope or tenant permission (403)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    NotFound:
+      description: Requested resource was not found (404)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    Conflict:
+      description: Optimistic locking mismatch (`expected_version`) or idempotency key conflict (409)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    Gone:
+      description: Resource has expired, been revoked, or permanently deleted (410)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+    TooManyRequests:
+      description: Rate limit or quota exceeded (429)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+        X-RateLimit-Remaining:
+          $ref: '#/components/headers/RateLimitRemaining'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CloudEventErrorResponse'
+
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured-content envelope.
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          format: uri-reference
+        type:
+          type: string
+          examples:
+            - com.tera_rj.batch11.resource.updated
+        subject:
+          type: string
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        dataschema:
+          type: string
+          format: uri
+        data:
+          type: object
+
+    ErrorPayload:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        actual_version:
+          type: integer
+          minimum: 1
+        retry_after_seconds:
+          type: integer
+          minimum: 1
+        details:
+          type: object
+          additionalProperties: true
+
+    CloudEventErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ErrorPayload'
+
+    DeletionPayload:
+      type: object
+      required:
+        - id
+        - deleted
+        - version
+      properties:
+        id:
+          type: string
+        deleted:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        deleted_at:
+          type: string
+          format: date-time
+
+    CloudEventDeletionResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DeletionPayload'
+
+    OptimisticLockField:
+      type: object
+      required:
+        - expected_version
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Expected current resource version for optimistic concurrency control.
+
+    # R31-F51 schemas
+    AcceleratorResource:
+      type: object
+      required:
+        - id
+        - provider
+        - file_ref
+        - stream_count
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [gdrive, onedrive, dropbox, s3, gcs, custom_oauth]
+        file_ref:
+          type: string
+        oauth_grant_id:
+          type: string
+        stream_count:
+          type: integer
+          minimum: 1
+          maximum: 32
+        chunk_size_bytes:
+          type: integer
+          minimum: 262144
+        max_bandwidth_bps:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum: [queued, active, paused, completed, cancelled, failed]
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+
+    AcceleratorCreateRequest:
+      type: object
+      required:
+        - provider
+        - file_ref
+        - oauth_grant_id
+        - stream_count
+      properties:
+        provider:
+          type: string
+          enum: [gdrive, onedrive, dropbox, s3, gcs, custom_oauth]
+        file_ref:
+          type: string
+        oauth_grant_id:
+          type: string
+        stream_count:
+          type: integer
+          minimum: 1
+          maximum: 32
+        chunk_size_bytes:
+          type: integer
+          minimum: 262144
+        max_bandwidth_bps:
+          type: integer
+          minimum: 0
+
+    AcceleratorPatchRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticLockField'
+        - type: object
+          properties:
+            stream_count:
+              type: integer
+              minimum: 1
+              maximum: 32
+            max_bandwidth_bps:
+              type: integer
+              minimum: 0
+            status:
+              type: string
+              enum: [active, paused, cancelled]
+
+    CloudEventAcceleratorResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AcceleratorResource'
+
+    CloudEventAcceleratorListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AcceleratorResource'
+                next_cursor:
+                  type: ['string', 'null']
+
+    # R31-F52 schemas
+    ServerCopyResource:
+      type: object
+      required:
+        - id
+        - source_uri
+        - destination_uri
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        source_uri:
+          type: string
+        destination_uri:
+          type: string
+        source_provider:
+          type: string
+        destination_provider:
+          type: string
+        checksum_algorithm:
+          type: string
+          enum: [sha256, crc32c, md5]
+        zero_local_bw_verified:
+          type: boolean
+        bytes_copied:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum: [pending, copying, paused, verified, failed, cancelled]
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+
+    ServerCopyCreateRequest:
+      type: object
+      required:
+        - source_uri
+        - destination_uri
+        - source_provider
+        - destination_provider
+      properties:
+        source_uri:
+          type: string
+        destination_uri:
+          type: string
+        source_provider:
+          type: string
+        destination_provider:
+          type: string
+        checksum_algorithm:
+          type: string
+          enum: [sha256, crc32c, md5]
+          default: sha256
+
+    ServerCopyPatchRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticLockField'
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [copying, paused, cancelled]
+            priority:
+              type: integer
+              minimum: 1
+              maximum: 10
+
+    CloudEventServerCopyResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ServerCopyResource'
+
+    CloudEventServerCopyListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ServerCopyResource'
+                next_cursor:
+                  type: ['string', 'null']
+
+    # R31-F53 schemas
+    EphemeralLinkResource:
+      type: object
+      required:
+        - id
+        - signed_url
+        - expires_at
+        - bandwidth_cap_bps
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        object_ref:
+          type: string
+        signed_url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+        bandwidth_cap_bps:
+          type: integer
+          minimum: 1
+        max_downloads:
+          type: integer
+          minimum: 1
+        downloads_used:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum: [active, exhausted, expired, revoked]
+        version:
+          type: integer
+          minimum: 1
+
+    EphemeralLinkCreateRequest:
+      type: object
+      required:
+        - object_ref
+        - ttl_seconds
+        - bandwidth_cap_bps
+      properties:
+        object_ref:
+          type: string
+        ttl_seconds:
+          type: integer
+          minimum: 30
+          maximum: 86400
+        bandwidth_cap_bps:
+          type: integer
+          minimum: 1
+        max_downloads:
+          type: integer
+          minimum: 1
+          default: 1
+
+    EphemeralLinkPatchRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticLockField'
+        - type: object
+          properties:
+            bandwidth_cap_bps:
+              type: integer
+              minimum: 1
+            ttl_seconds:
+              type: integer
+              minimum: 30
+              maximum: 86400
+            max_downloads:
+              type: integer
+              minimum: 1
+
+    CloudEventEphemeralLinkResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/EphemeralLinkResource'
+
+    CloudEventEphemeralLinkListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EphemeralLinkResource'
+                next_cursor:
+                  type: ['string', 'null']
+
+    # R31-F54 schemas
+    EdgePrefetchResource:
+      type: object
+      required:
+        - id
+        - object_ref
+        - target_regions
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        object_ref:
+          type: string
+        target_regions:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        cdn_providers:
+          type: array
+          items:
+            type: string
+        ttl_seconds:
+          type: integer
+          minimum: 60
+        cache_hit_ratio:
+          type: number
+          minimum: 0
+          maximum: 1
+        status:
+          type: string
+          enum: [scheduled, warming, warm, degraded, purged]
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+
+    EdgePrefetchCreateRequest:
+      type: object
+      required:
+        - object_ref
+        - target_regions
+      properties:
+        object_ref:
+          type: string
+        target_regions:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        cdn_providers:
+          type: array
+          items:
+            type: string
+        ttl_seconds:
+          type: integer
+          minimum: 60
+          default: 3600
+
+    EdgePrefetchPatchRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticLockField'
+        - type: object
+          properties:
+            target_regions:
+              type: array
+              items:
+                type: string
+              minItems: 1
+            cdn_providers:
+              type: array
+              items:
+                type: string
+            ttl_seconds:
+              type: integer
+              minimum: 60
+            status:
+              type: string
+              enum: [warming, purged]
+
+    CloudEventEdgePrefetchResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/EdgePrefetchResource'
+
+    CloudEventEdgePrefetchListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EdgePrefetchResource'
+                next_cursor:
+                  type: ['string', 'null']
+
+    # R31-F55 schemas
+    DesktopHandoffResource:
+      type: object
+      required:
+        - id
+        - deep_link_uri
+        - session_id
+        - expires_at
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        deep_link_uri:
+          type: string
+          format: uri
+          description: One-click desktop companion URI (e.g. tera-rj://handoff?token=...)
+        device_id:
+          type: ['string', 'null']
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, acknowledged, launched, expired, revoked, failed]
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+
+    DesktopHandoffCreateRequest:
+      type: object
+      required:
+        - session_id
+      properties:
+        session_id:
+          type: string
+        device_id:
+          type: string
+        ttl_seconds:
+          type: integer
+          minimum: 30
+          maximum: 3600
+          default: 300
+
+    DesktopHandoffPatchRequest:
+      allOf:
+        - $ref: '#/components/schemas/OptimisticLockField'
+        - type: object
+          properties:
+            device_id:
+              type: string
+            status:
+              type: string
+              enum: [acknowledged, launched, revoked, failed]
+
+    CloudEventDesktopHandoffResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DesktopHandoffResource'
+
+    CloudEventDesktopHandoffListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DesktopHandoffResource'
+                next_cursor:
+                  type: ['string', 'null']

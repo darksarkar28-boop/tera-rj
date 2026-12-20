@@ -1,0 +1,1306 @@
+openapi: 3.1.0
+info:
+  title: Tera-RJ Core-Unique API — Batch 14 (R31-F66 to R31-F70)
+  version: 2.0.0
+  summary: Security, anti-abuse, enterprise IAM/SCIM, immutable SIEM/privacy purge, and high-throughput Rust edge transfer APIs.
+  description: |
+    OpenAPI 3.1 contract for Tera-RJ Batch 14 core-unique endpoints.
+    Part of #7 (R31-F66, R31-F67, R31-F68, R31-F69, R31-F70).
+
+    Common guarantees across all endpoints:
+    - Dual authentication via Bearer JWT (`BearerAuth`) or API Key (`ApiKeyAuth`).
+    - Safe retries for mutating operations (`POST`, `PATCH`, `DELETE`) via the `Idempotency-Key` header.
+    - Optimistic concurrency control using `expected_version` on updates and deletes (returns `409 Conflict` on mismatch).
+    - Standardized `400`, `401`, `403`, `404`, `409`, and `429` error responses.
+    - Event payloads wrapped in CloudEvents 1.0 (`specversion: "1.0"`) envelopes.
+servers:
+  - url: https://api.tera-rj.example.com
+    description: Production API Gateway
+  - url: https://staging-api.tera-rj.example.com
+    description: Staging API Gateway
+
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+tags:
+  - name: R31-F66
+    description: Pre-share malware, phishing, CSAM, and PhotoDNA hash guard.
+  - name: R31-F67
+    description: Strict anti-abuse, ToS domain policy, and DRM bypass blocker.
+  - name: R31-F68
+    description: Enterprise SAML, OIDC, SCIM, and R22 transfer policies.
+  - name: R31-F69
+    description: Immutable SIEM audit stream and GDPR/DPDP auto-purge.
+  - name: R31-F70
+    description: High-throughput Rust edge transfer utility REST API.
+
+paths:
+  /api/v2/tera_rj/pre-share-malware-phishing-csam-photodna-hash-guard:
+    get:
+      tags: [R31-F66]
+      operationId: getPreShareHashGuard
+      summary: Get pre-share malware, phishing, CSAM, and PhotoDNA hash guard configurations
+      description: Part of #7 (R31-F66). Retrieves active hash-guard scan policies, threat verdicts, and CloudEvents 1.0 audit envelopes.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Hash guard resources and CloudEvents 1.0 envelope retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreShareHashGuardListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F66]
+      operationId: createPreShareHashGuard
+      summary: Create or trigger a pre-share malware, phishing, CSAM, and PhotoDNA hash guard check
+      description: Part of #7 (R31-F66). Registers a hash-guard policy or evaluates an artifact before sharing, emitting a CloudEvents 1.0 event.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreShareHashGuardCreateRequest'
+      responses:
+        '201':
+          description: Hash guard resource created with CloudEvents 1.0 envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreShareHashGuardEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F66]
+      operationId: patchPreShareHashGuard
+      summary: Update a pre-share hash guard policy with optimistic locking
+      description: Part of #7 (R31-F66). Applies partial updates guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreShareHashGuardPatchRequest'
+      responses:
+        '200':
+          description: Hash guard resource updated with CloudEvents 1.0 envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreShareHashGuardEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F66]
+      operationId: deletePreShareHashGuard
+      summary: Delete a pre-share hash guard policy with optimistic locking
+      description: Part of #7 (R31-F66). Soft-deletes or deactivates a hash-guard policy matching `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Hash guard resource deleted with CloudEvents 1.0 tombstone envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/strict-anti-abuse-tos-domain-policy-drm-bypass-blocker:
+    get:
+      tags: [R31-F67]
+      operationId: getAntiAbuseDrmBlocker
+      summary: Get strict anti-abuse ToS domain policy and DRM bypass blocker rules
+      description: Part of #7 (R31-F67). Lists domain blocklists, ToS enforcement rules, and DRM-bypass signatures.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Anti-abuse DRM blocker rules retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AntiAbuseDrmBlockerListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F67]
+      operationId: createAntiAbuseDrmBlocker
+      summary: Create a strict anti-abuse ToS domain policy or DRM bypass blocker rule
+      description: Part of #7 (R31-F67). Creates an enforcement rule and emits a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AntiAbuseDrmBlockerCreateRequest'
+      responses:
+        '201':
+          description: Anti-abuse DRM blocker rule created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AntiAbuseDrmBlockerEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F67]
+      operationId: patchAntiAbuseDrmBlocker
+      summary: Update a strict anti-abuse ToS domain policy or DRM bypass blocker rule
+      description: Part of #7 (R31-F67). Partially updates a rule using `expected_version` optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AntiAbuseDrmBlockerPatchRequest'
+      responses:
+        '200':
+          description: Anti-abuse DRM blocker rule updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AntiAbuseDrmBlockerEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F67]
+      operationId: deleteAntiAbuseDrmBlocker
+      summary: Delete a strict anti-abuse ToS domain policy or DRM bypass blocker rule
+      description: Part of #7 (R31-F67). Removes a rule matching `expected_version` and emits a CloudEvents 1.0 tombstone event.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Anti-abuse DRM blocker rule deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/enterprise-saml-oidc-scim-r22-transfer-policies:
+    get:
+      tags: [R31-F68]
+      operationId: getEnterpriseTransferPolicies
+      summary: Get enterprise SAML, OIDC, SCIM, and R22 transfer policies
+      description: Part of #7 (R31-F68). Retrieves federation metadata, SCIM provisioning mappings, and R22 transfer policy rules.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Enterprise IAM/SCIM/R22 transfer policies retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseTransferPolicyListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F68]
+      operationId: createEnterpriseTransferPolicy
+      summary: Create an enterprise SAML, OIDC, SCIM, and R22 transfer policy
+      description: Part of #7 (R31-F68). Creates a tenant IAM federation and R22 transfer policy, emitting a CloudEvents 1.0 event.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseTransferPolicyCreateRequest'
+      responses:
+        '201':
+          description: Enterprise transfer policy created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseTransferPolicyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F68]
+      operationId: patchEnterpriseTransferPolicy
+      summary: Update an enterprise SAML, OIDC, SCIM, and R22 transfer policy
+      description: Part of #7 (R31-F68). Updates federation or R22 transfer controls guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseTransferPolicyPatchRequest'
+      responses:
+        '200':
+          description: Enterprise transfer policy updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseTransferPolicyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F68]
+      operationId: deleteEnterpriseTransferPolicy
+      summary: Delete an enterprise SAML, OIDC, SCIM, and R22 transfer policy
+      description: Part of #7 (R31-F68). Deletes the specified policy matching `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Enterprise transfer policy deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/immutable-siem-audit-stream-gdpr-dpdp-auto-purge:
+    get:
+      tags: [R31-F69]
+      operationId: getImmutableSiemAutoPurge
+      summary: Get immutable SIEM audit stream and GDPR/DPDP auto-purge schedules
+      description: Part of #7 (R31-F69). Lists immutable SIEM export streams and GDPR/DPDP retention auto-purge configurations.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Immutable SIEM stream and auto-purge records retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiemAutoPurgeListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F69]
+      operationId: createImmutableSiemAutoPurge
+      summary: Create an immutable SIEM audit stream or GDPR/DPDP auto-purge rule
+      description: Part of #7 (R31-F69). Registers a write-once SIEM stream destination and/or GDPR/DPDP purge policy with CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiemAutoPurgeCreateRequest'
+      responses:
+        '201':
+          description: Immutable SIEM stream or auto-purge rule created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiemAutoPurgeEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F69]
+      operationId: patchImmutableSiemAutoPurge
+      summary: Update an immutable SIEM audit stream or GDPR/DPDP auto-purge rule
+      description: Part of #7 (R31-F69). Updates non-immutable routing/retention fields guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiemAutoPurgePatchRequest'
+      responses:
+        '200':
+          description: Immutable SIEM stream or auto-purge rule updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiemAutoPurgeEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F69]
+      operationId: deleteImmutableSiemAutoPurge
+      summary: Decommission a SIEM audit stream or GDPR/DPDP auto-purge schedule
+      description: Part of #7 (R31-F69). Schedules safe decommissioning guarded by `expected_version` while preserving immutable WORM audit logs.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Stream or auto-purge rule decommissioned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/high-throughput-rust-edge-transfer-utility-rest-api:
+    get:
+      tags: [R31-F70]
+      operationId: getRustEdgeTransfer
+      summary: Get high-throughput Rust edge transfer utility sessions and throughput metrics
+      description: Part of #7 (R31-F70). Retrieves edge transfer session state, multipart chunk progress, and bandwidth telemetry.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+      responses:
+        '200':
+          description: Rust edge transfer resources retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RustEdgeTransferListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [R31-F70]
+      operationId: createRustEdgeTransfer
+      summary: Create a high-throughput Rust edge transfer session
+      description: Part of #7 (R31-F70). Initializes a parallelized Rust edge transfer job and emits a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RustEdgeTransferCreateRequest'
+      responses:
+        '201':
+          description: Rust edge transfer session created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RustEdgeTransferEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [R31-F70]
+      operationId: patchRustEdgeTransfer
+      summary: Update a high-throughput Rust edge transfer session
+      description: Part of #7 (R31-F70). Adjusts concurrency, QoS limits, or session state guarded by `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RustEdgeTransferPatchRequest'
+      responses:
+        '200':
+          description: Rust edge transfer session updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RustEdgeTransferEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [R31-F70]
+      operationId: deleteRustEdgeTransfer
+      summary: Cancel or delete a high-throughput Rust edge transfer session
+      description: Part of #7 (R31-F70). Aborts and removes a transfer session matching `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ResourceIdRequiredQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          description: Rust edge transfer session cancelled or deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudEventEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth 2.0 / OIDC JWT bearer token.
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Service or tenant API key passed in the `X-API-Key` header.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key (UUID v4 recommended) ensuring safe retries for mutating operations.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        examples:
+          - 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+    ResourceIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Optional resource identifier to filter a single record.
+      schema:
+        type: string
+    ResourceIdRequiredQuery:
+      name: id
+      in: query
+      required: true
+      description: Identifier of the target resource to delete.
+      schema:
+        type: string
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: Optimistic locking version token expected for the current resource state. Returns 409 on mismatch.
+      schema:
+        type: integer
+        minimum: 1
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque pagination cursor from the previous response.
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Bad Request — invalid payload, header, or query parameter.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Unauthorized:
+      description: Unauthorized — missing or invalid Bearer token or API key.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: Forbidden — authenticated principal lacks required scope or tenant permission.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Not Found — requested resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: Conflict — optimistic locking `expected_version` mismatch or idempotency key collision.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    TooManyRequests:
+      description: Too Many Requests — rate limit exceeded.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying the request.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        trace_id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        actual_version:
+          type: integer
+          minimum: 1
+
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 JSON structured envelope.
+      required: [specversion, id, source, type, time, datacontenttype, data]
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          format: uri-reference
+        type:
+          type: string
+        subject:
+          type: string
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        traceparent:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    BaseVersionedResource:
+      type: object
+      required: [id, tenant_id, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    # --- R31-F66: Pre-share Malware, Phishing, CSAM & PhotoDNA Hash Guard ---
+    PreShareHashGuardResource:
+      allOf:
+        - $ref: '#/components/schemas/BaseVersionedResource'
+        - type: object
+          required: [enabled, scan_engines, block_on_match, verdict_status]
+          properties:
+            enabled:
+              type: boolean
+            scan_engines:
+              type: array
+              items:
+                type: string
+                enum: [malware, phishing, csam_photodna, sha256_blocklist]
+            block_on_match:
+              type: boolean
+            photodna_threshold:
+              type: integer
+              minimum: 0
+              maximum: 100
+            verdict_status:
+              type: string
+              enum: [clean, quarantined, blocked, pending]
+
+    PreShareHashGuardCreateRequest:
+      type: object
+      required: [tenant_id, scan_engines, block_on_match]
+      properties:
+        tenant_id:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+        scan_engines:
+          type: array
+          items:
+            type: string
+            enum: [malware, phishing, csam_photodna, sha256_blocklist]
+        block_on_match:
+          type: boolean
+        photodna_threshold:
+          type: integer
+          minimum: 0
+          maximum: 100
+        artifact_sha256:
+          type: string
+          pattern: '^[a-fA-F0-9]{64}$'
+
+    PreShareHashGuardPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        enabled:
+          type: boolean
+        scan_engines:
+          type: array
+          items:
+            type: string
+            enum: [malware, phishing, csam_photodna, sha256_blocklist]
+        block_on_match:
+          type: boolean
+        photodna_threshold:
+          type: integer
+          minimum: 0
+          maximum: 100
+
+    PreShareHashGuardEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PreShareHashGuardResource'
+
+    PreShareHashGuardListResponse:
+      type: object
+      required: [items, event]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreShareHashGuardResource'
+        next_cursor:
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    # --- R31-F67: Strict Anti-Abuse ToS Domain Policy & DRM Bypass Blocker ---
+    AntiAbuseDrmBlockerResource:
+      allOf:
+        - $ref: '#/components/schemas/BaseVersionedResource'
+        - type: object
+          required: [policy_mode, blocked_domains, drm_bypass_signatures_enabled, action]
+          properties:
+            policy_mode:
+              type: string
+              enum: [enforce, monitor]
+            blocked_domains:
+              type: array
+              items:
+                type: string
+            tos_category:
+              type: string
+              enum: [copyright_drm, phishing, spam_abuse, illicit_content]
+            drm_bypass_signatures_enabled:
+              type: boolean
+            action:
+              type: string
+              enum: [block, suspend_link, quarantine, log_only]
+
+    AntiAbuseDrmBlockerCreateRequest:
+      type: object
+      required: [tenant_id, policy_mode, blocked_domains, action]
+      properties:
+        tenant_id:
+          type: string
+        policy_mode:
+          type: string
+          enum: [enforce, monitor]
+        blocked_domains:
+          type: array
+          items:
+            type: string
+        tos_category:
+          type: string
+          enum: [copyright_drm, phishing, spam_abuse, illicit_content]
+        drm_bypass_signatures_enabled:
+          type: boolean
+          default: true
+        action:
+          type: string
+          enum: [block, suspend_link, quarantine, log_only]
+
+    AntiAbuseDrmBlockerPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        policy_mode:
+          type: string
+          enum: [enforce, monitor]
+        blocked_domains:
+          type: array
+          items:
+            type: string
+        drm_bypass_signatures_enabled:
+          type: boolean
+        action:
+          type: string
+          enum: [block, suspend_link, quarantine, log_only]
+
+    AntiAbuseDrmBlockerEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AntiAbuseDrmBlockerResource'
+
+    AntiAbuseDrmBlockerListResponse:
+      type: object
+      required: [items, event]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AntiAbuseDrmBlockerResource'
+        next_cursor:
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    # --- R31-F68: Enterprise SAML, OIDC, SCIM & R22 Transfer Policies ---
+    EnterpriseTransferPolicyResource:
+      allOf:
+        - $ref: '#/components/schemas/BaseVersionedResource'
+        - type: object
+          required: [idp_protocol, scim_enabled, r22_policy_tier, allowed_regions]
+          properties:
+            idp_protocol:
+              type: string
+              enum: [saml2, oidc]
+            issuer_uri:
+              type: string
+              format: uri
+            scim_enabled:
+              type: boolean
+            scim_base_url:
+              type: string
+              format: uri
+            r22_policy_tier:
+              type: string
+              enum: [standard, strict, sovereign]
+            allowed_regions:
+              type: array
+              items:
+                type: string
+            require_mfa_for_transfer:
+              type: boolean
+
+    EnterpriseTransferPolicyCreateRequest:
+      type: object
+      required: [tenant_id, idp_protocol, issuer_uri, r22_policy_tier, allowed_regions]
+      properties:
+        tenant_id:
+          type: string
+        idp_protocol:
+          type: string
+          enum: [saml2, oidc]
+        issuer_uri:
+          type: string
+          format: uri
+        scim_enabled:
+          type: boolean
+          default: false
+        scim_base_url:
+          type: string
+          format: uri
+        r22_policy_tier:
+          type: string
+          enum: [standard, strict, sovereign]
+        allowed_regions:
+          type: array
+          items:
+            type: string
+        require_mfa_for_transfer:
+          type: boolean
+          default: true
+
+    EnterpriseTransferPolicyPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        scim_enabled:
+          type: boolean
+        scim_base_url:
+          type: string
+          format: uri
+        r22_policy_tier:
+          type: string
+          enum: [standard, strict, sovereign]
+        allowed_regions:
+          type: array
+          items:
+            type: string
+        require_mfa_for_transfer:
+          type: boolean
+
+    EnterpriseTransferPolicyEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterpriseTransferPolicyResource'
+
+    EnterpriseTransferPolicyListResponse:
+      type: object
+      required: [items, event]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseTransferPolicyResource'
+        next_cursor:
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    # --- R31-F69: Immutable SIEM Audit Stream & GDPR/DPDP Auto-Purge ---
+    SiemAutoPurgeResource:
+      allOf:
+        - $ref: '#/components/schemas/BaseVersionedResource'
+        - type: object
+          required: [siem_destination_uri, worm_immutable, retention_days, compliance_frameworks]
+          properties:
+            siem_destination_uri:
+              type: string
+              format: uri
+            worm_immutable:
+              type: boolean
+            retention_days:
+              type: integer
+              minimum: 1
+            auto_purge_enabled:
+              type: boolean
+            compliance_frameworks:
+              type: array
+              items:
+                type: string
+                enum: [GDPR, DPDP, SOC2, ISO27001]
+            last_purged_at:
+              type: [string, 'null']
+              format: date-time
+
+    SiemAutoPurgeCreateRequest:
+      type: object
+      required: [tenant_id, siem_destination_uri, retention_days, compliance_frameworks]
+      properties:
+        tenant_id:
+          type: string
+        siem_destination_uri:
+          type: string
+          format: uri
+        worm_immutable:
+          type: boolean
+          default: true
+        retention_days:
+          type: integer
+          minimum: 1
+        auto_purge_enabled:
+          type: boolean
+          default: true
+        compliance_frameworks:
+          type: array
+          items:
+            type: string
+            enum: [GDPR, DPDP, SOC2, ISO27001]
+
+    SiemAutoPurgePatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        siem_destination_uri:
+          type: string
+          format: uri
+        retention_days:
+          type: integer
+          minimum: 1
+        auto_purge_enabled:
+          type: boolean
+        compliance_frameworks:
+          type: array
+          items:
+            type: string
+            enum: [GDPR, DPDP, SOC2, ISO27001]
+
+    SiemAutoPurgeEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SiemAutoPurgeResource'
+
+    SiemAutoPurgeListResponse:
+      type: object
+      required: [items, event]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiemAutoPurgeResource'
+        next_cursor:
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    # --- R31-F70: High-Throughput Rust Edge Transfer Utility REST API ---
+    RustEdgeTransferResource:
+      allOf:
+        - $ref: '#/components/schemas/BaseVersionedResource'
+        - type: object
+          required: [status, max_parallel_streams, chunk_size_bytes, throughput_mbps]
+          properties:
+            status:
+              type: string
+              enum: [queued, active, paused, completed, cancelled, failed]
+            max_parallel_streams:
+              type: integer
+              minimum: 1
+              maximum: 128
+            chunk_size_bytes:
+              type: integer
+              minimum: 65536
+            bandwidth_cap_mbps:
+              type: [integer, 'null']
+              minimum: 1
+            throughput_mbps:
+              type: number
+              minimum: 0
+            bytes_transferred:
+              type: integer
+              minimum: 0
+            checksum_algorithm:
+              type: string
+              enum: [blake3, sha256]
+
+    RustEdgeTransferCreateRequest:
+      type: object
+      required: [tenant_id, source_uri, destination_uri]
+      properties:
+        tenant_id:
+          type: string
+        source_uri:
+          type: string
+          format: uri
+        destination_uri:
+          type: string
+          format: uri
+        max_parallel_streams:
+          type: integer
+          minimum: 1
+          maximum: 128
+          default: 16
+        chunk_size_bytes:
+          type: integer
+          minimum: 65536
+          default: 8388608
+        bandwidth_cap_mbps:
+          type: [integer, 'null']
+          minimum: 1
+        checksum_algorithm:
+          type: string
+          enum: [blake3, sha256]
+          default: blake3
+
+    RustEdgeTransferPatchRequest:
+      type: object
+      required: [id, expected_version]
+      properties:
+        id:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [active, paused, cancelled]
+        max_parallel_streams:
+          type: integer
+          minimum: 1
+          maximum: 128
+        bandwidth_cap_mbps:
+          type: [integer, 'null']
+          minimum: 1
+
+    RustEdgeTransferEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/RustEdgeTransferResource'
+
+    RustEdgeTransferListResponse:
+      type: object
+      required: [items, event]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RustEdgeTransferResource'
+        next_cursor:
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'

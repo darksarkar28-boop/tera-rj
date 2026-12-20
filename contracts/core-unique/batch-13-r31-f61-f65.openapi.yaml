@@ -1,0 +1,1591 @@
+openapi: 3.1.0
+info:
+  title: Tera-RJ Core Unique API — Batch 13 (R31-F61 to R31-F65)
+  version: 2.0.0
+  description: |
+    OpenAPI 3.1 contract for Tera-RJ Batch 13 Core Unique endpoints covering
+    adaptive HLS/CMAF edge streaming proxy, dynamic forensic watermarking for
+    streamed previews, live archive-to-gallery instant browser media viewer,
+    privacy-safe proxy link unfurler with zero-tracker stripping, and automated
+    DMCA safe-harbor notice/takedown repeat-offender ledger.
+
+    Part of #7 (R31-F61, R31-F62, R31-F63, R31-F64, R31-F65)
+  contact:
+    name: Tera-RJ Platform Engineering
+  license:
+    name: Proprietary
+    identifier: LicenseRef-TeraRJ-Proprietary
+
+servers:
+  - url: https://api.tera-rj.example.com
+    description: Production API gateway
+  - url: https://staging-api.tera-rj.example.com
+    description: Staging API gateway
+
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+tags:
+  - name: R31-F61 Streaming Proxy
+    description: Adaptive edge HLS/CMAF instant-play streaming proxy
+  - name: R31-F62 Forensic Watermarking
+    description: Dynamic forensic watermarking for streamed previews
+  - name: R31-F63 Media Viewer
+    description: Live archive-to-gallery instant browser media viewer
+  - name: R31-F64 Link Unfurler
+    description: Privacy-safe proxy link unfurler with zero-tracker stripping
+  - name: R31-F65 DMCA Safe Harbor
+    description: Automated DMCA safe-harbor notice, takedown, and repeat-offender ledger
+
+paths:
+  /api/v2/tera_rj/adaptive-edge-hls-cmaf-instant-play-streaming-proxy:
+    get:
+      tags:
+        - R31-F61 Streaming Proxy
+      operationId: getAdaptiveEdgeHlsCmafStreamingProxy
+      summary: Retrieve adaptive edge HLS/CMAF instant-play streaming proxy configuration and status (R31-F61)
+      description: Returns active HLS/CMAF edge streaming proxy records, manifest URLs, ABR ladder state, and current version for optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Streaming proxy records retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamingProxyListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - R31-F61 Streaming Proxy
+      operationId: createAdaptiveEdgeHlsCmafStreamingProxy
+      summary: Create an adaptive edge HLS/CMAF instant-play streaming proxy session (R31-F61)
+      description: Provisions a new adaptive HLS/CMAF streaming proxy configuration and emits a CloudEvents 1.0 creation envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StreamingProxyCreateRequest'
+      responses:
+        '201':
+          description: Streaming proxy created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamingProxyEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - R31-F61 Streaming Proxy
+      operationId: updateAdaptiveEdgeHlsCmafStreamingProxy
+      summary: Update an adaptive edge HLS/CMAF streaming proxy session (R31-F61)
+      description: Applies partial updates to a streaming proxy configuration with optimistic locking via `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StreamingProxyPatchRequest'
+      responses:
+        '200':
+          description: Streaming proxy updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamingProxyEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - R31-F61 Streaming Proxy
+      operationId: deleteAdaptiveEdgeHlsCmafStreamingProxy
+      summary: Delete an adaptive edge HLS/CMAF streaming proxy session (R31-F61)
+      description: Terminates and removes a streaming proxy configuration when `expected_version` matches the current resource version.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimisticDeleteRequest'
+      responses:
+        '200':
+          description: Streaming proxy deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/dynamic-forensic-watermarking-streamed-previews:
+    get:
+      tags:
+        - R31-F62 Forensic Watermarking
+      operationId: getDynamicForensicWatermarking
+      summary: Retrieve dynamic forensic watermarking policies and session payloads (R31-F62)
+      description: Lists or fetches forensic watermark policies and trace-bound preview sessions along with their optimistic locking version.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Forensic watermarking records retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForensicWatermarkListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - R31-F62 Forensic Watermarking
+      operationId: createDynamicForensicWatermarking
+      summary: Create a dynamic forensic watermarking configuration for streamed previews (R31-F62)
+      description: Registers a per-viewer dynamic forensic watermark profile and returns the resulting CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForensicWatermarkCreateRequest'
+      responses:
+        '201':
+          description: Forensic watermarking profile created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForensicWatermarkEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - R31-F62 Forensic Watermarking
+      operationId: updateDynamicForensicWatermarking
+      summary: Update a dynamic forensic watermarking configuration (R31-F62)
+      description: Partially updates watermark embedding rules with optimistic concurrency control using `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForensicWatermarkPatchRequest'
+      responses:
+        '200':
+          description: Forensic watermarking profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForensicWatermarkEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - R31-F62 Forensic Watermarking
+      operationId: deleteDynamicForensicWatermarking
+      summary: Delete a dynamic forensic watermarking configuration (R31-F62)
+      description: Deletes a forensic watermark profile when `expected_version` matches the stored version.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimisticDeleteRequest'
+      responses:
+        '200':
+          description: Forensic watermarking profile deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/live-archive-to-gallery-instant-browser-media-viewer:
+    get:
+      tags:
+        - R31-F63 Media Viewer
+      operationId: getLiveArchiveToGalleryViewer
+      summary: Retrieve live archive-to-gallery instant browser media viewer manifests (R31-F63)
+      description: Returns browser-ready archive media gallery manifests, virtualized asset entries, and version metadata.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Media viewer manifests retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveGalleryViewerListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - R31-F63 Media Viewer
+      operationId: createLiveArchiveToGalleryViewer
+      summary: Create a live archive-to-gallery media viewer session (R31-F63)
+      description: Initializes a live archive-to-gallery viewer index for instant browser rendering and emits a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchiveGalleryViewerCreateRequest'
+      responses:
+        '201':
+          description: Media viewer session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveGalleryViewerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - R31-F63 Media Viewer
+      operationId: updateLiveArchiveToGalleryViewer
+      summary: Update a live archive-to-gallery media viewer session (R31-F63)
+      description: Updates gallery rendering settings, preview filters, or archive indexing state with optimistic locking via `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchiveGalleryViewerPatchRequest'
+      responses:
+        '200':
+          description: Media viewer session updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveGalleryViewerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - R31-F63 Media Viewer
+      operationId: deleteLiveArchiveToGalleryViewer
+      summary: Delete a live archive-to-gallery media viewer session (R31-F63)
+      description: Removes a live archive-to-gallery viewer session when `expected_version` matches the current resource version.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimisticDeleteRequest'
+      responses:
+        '200':
+          description: Media viewer session deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/privacy-safe-proxy-link-unfurler-zero-tracker-strip:
+    get:
+      tags:
+        - R31-F64 Link Unfurler
+      operationId: getPrivacySafeLinkUnfurler
+      summary: Retrieve privacy-safe unfurled link metadata records (R31-F64)
+      description: Returns sanitized proxy link unfurl results with tracking parameters and beacons stripped.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Unfurled link records retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkUnfurlerListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - R31-F64 Link Unfurler
+      operationId: createPrivacySafeLinkUnfurler
+      summary: Unfurl a URL via the privacy-safe zero-tracker proxy (R31-F64)
+      description: Fetches and sanitizes remote link metadata without exposing client IP or forwarding trackers, emitting a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkUnfurlerCreateRequest'
+      responses:
+        '201':
+          description: Link unfurled and persisted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkUnfurlerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - R31-F64 Link Unfurler
+      operationId: updatePrivacySafeLinkUnfurler
+      summary: Update a privacy-safe link unfurler record or strip policy (R31-F64)
+      description: Applies partial updates to tracker-strip rules, cache TTL, or sanitized preview state with `expected_version` optimistic locking.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkUnfurlerPatchRequest'
+      responses:
+        '200':
+          description: Link unfurler record updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkUnfurlerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - R31-F64 Link Unfurler
+      operationId: deletePrivacySafeLinkUnfurler
+      summary: Delete a privacy-safe link unfurler record (R31-F64)
+      description: Purges a cached unfurl record and its proxy snapshot when `expected_version` matches the current version.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimisticDeleteRequest'
+      responses:
+        '200':
+          description: Link unfurler record deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v2/tera_rj/automated-dmca-safe-harbor-notice-takedown-repeat-offender-ledger:
+    get:
+      tags:
+        - R31-F65 DMCA Safe Harbor
+      operationId: getDmcaSafeHarborLedger
+      summary: Retrieve DMCA safe-harbor notices, takedowns, and repeat-offender ledger entries (R31-F65)
+      description: Returns notice-and-takedown case records, counter-notice deadlines, strike tallies, and optimistic locking versions.
+      parameters:
+        - $ref: '#/components/parameters/ResourceIdQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: DMCA ledger entries retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmcaLedgerListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - R31-F65 DMCA Safe Harbor
+      operationId: createDmcaSafeHarborLedgerEntry
+      summary: Submit an automated DMCA safe-harbor notice/takedown ledger entry (R31-F65)
+      description: Files a statutory notice-and-takedown claim, evaluates repeat-offender strikes, and emits a CloudEvents 1.0 envelope.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DmcaLedgerCreateRequest'
+      responses:
+        '201':
+          description: DMCA ledger entry created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmcaLedgerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - R31-F65 DMCA Safe Harbor
+      operationId: updateDmcaSafeHarborLedgerEntry
+      summary: Update a DMCA safe-harbor notice or repeat-offender strike entry (R31-F65)
+      description: Transitions takedown status, records counter-notices, or adjusts repeat-offender enforcement state using `expected_version`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DmcaLedgerPatchRequest'
+      responses:
+        '200':
+          description: DMCA ledger entry updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmcaLedgerEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - R31-F65 DMCA Safe Harbor
+      operationId: deleteDmcaSafeHarborLedgerEntry
+      summary: Soft-delete or retract a DMCA safe-harbor ledger entry (R31-F65)
+      description: Retracts a DMCA notice entry when `expected_version` matches the current ledger record version while preserving immutable audit references.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimisticDeleteRequest'
+      responses:
+        '200':
+          description: DMCA ledger entry retracted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteEventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth2/OIDC Bearer JWT access token
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Service-to-service or scoped tenant API key
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key (UUID v4 or opaque token) guaranteeing at-most-once mutation execution across retries.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        example: 550e8400-e29b-41d4-a716-446655440000
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Optional distributed tracing correlation identifier propagated into CloudEvents envelopes and error responses.
+      schema:
+        type: string
+        maxLength: 128
+    ResourceIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Optional specific resource identifier to fetch.
+      schema:
+        type: string
+        format: uuid
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque pagination cursor returned by a previous GET response.
+      schema:
+        type: string
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+
+  responses:
+    BadRequest:
+      description: Malformed request syntax, missing required headers (`Idempotency-Key`), or failed schema validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing, expired, or invalid Bearer token or API key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated principal lacks permission or tenant scope for this resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested resource identifier does not exist or has been deleted.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Optimistic locking version mismatch (`expected_version` conflict) or duplicate `Idempotency-Key` with conflicting payload.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Rate limit or burst quota exceeded; retry after the interval indicated in `Retry-After`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying the request.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    CloudEventEnvelope:
+      type: object
+      description: CloudEvents 1.0 structured-mode envelope.
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          format: uri-reference
+          example: /api/v2/tera_rj
+        type:
+          type: string
+          example: com.tera_rj.batch13.resource.updated
+        subject:
+          type: string
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          const: application/json
+        correlationid:
+          type: string
+        idempotencykey:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - status
+        - timestamp
+      properties:
+        error:
+          type: string
+          example: VERSION_CONFLICT
+        message:
+          type: string
+          example: Resource version mismatch; expected_version does not match current version.
+        status:
+          type: integer
+          example: 409
+        correlation_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              issue:
+                type: string
+
+    OptimisticDeleteRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Current resource version required for optimistic locking.
+        reason:
+          type: string
+          maxLength: 512
+
+    DeleteEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - id
+                - deleted
+                - version
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                deleted:
+                  type: boolean
+                  const: true
+                version:
+                  type: integer
+                  minimum: 1
+                deleted_at:
+                  type: string
+                  format: date-time
+
+    StreamingProxyResource:
+      type: object
+      required:
+        - id
+        - version
+        - source_asset_id
+        - protocol
+        - manifest_url
+        - status
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        source_asset_id:
+          type: string
+        protocol:
+          type: string
+          enum:
+            - hls
+            - cmaf
+            - hls_cmaf_dual
+        manifest_url:
+          type: string
+          format: uri
+        low_latency_enabled:
+          type: boolean
+          default: true
+        abr_profiles:
+          type: array
+          items:
+            type: string
+        edge_region:
+          type: string
+        status:
+          type: string
+          enum:
+            - provisioning
+            - active
+            - paused
+            - error
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    StreamingProxyListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StreamingProxyResource'
+                next_cursor:
+                  type:
+                    - string
+                    - 'null'
+
+    StreamingProxyCreateRequest:
+      type: object
+      required:
+        - source_asset_id
+        - protocol
+      properties:
+        source_asset_id:
+          type: string
+        protocol:
+          type: string
+          enum:
+            - hls
+            - cmaf
+            - hls_cmaf_dual
+        low_latency_enabled:
+          type: boolean
+          default: true
+        abr_profiles:
+          type: array
+          items:
+            type: string
+        edge_region:
+          type: string
+
+    StreamingProxyPatchRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+        protocol:
+          type: string
+          enum:
+            - hls
+            - cmaf
+            - hls_cmaf_dual
+        low_latency_enabled:
+          type: boolean
+        abr_profiles:
+          type: array
+          items:
+            type: string
+        edge_region:
+          type: string
+        status:
+          type: string
+          enum:
+            - provisioning
+            - active
+            - paused
+            - error
+
+    StreamingProxyEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StreamingProxyResource'
+
+    ForensicWatermarkResource:
+      type: object
+      required:
+        - id
+        - version
+        - media_asset_id
+        - viewer_session_id
+        - embedding_mode
+        - status
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        media_asset_id:
+          type: string
+        viewer_session_id:
+          type: string
+        embedding_mode:
+          type: string
+          enum:
+            - invisible_ab
+            - visible_overlay
+            - hybrid
+        payload_fingerprint:
+          type: string
+        strength:
+          type: number
+          minimum: 0.1
+          maximum: 1.0
+        status:
+          type: string
+          enum:
+            - active
+            - rotated
+            - revoked
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ForensicWatermarkListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ForensicWatermarkResource'
+                next_cursor:
+                  type:
+                    - string
+                    - 'null'
+
+    ForensicWatermarkCreateRequest:
+      type: object
+      required:
+        - media_asset_id
+        - viewer_session_id
+        - embedding_mode
+      properties:
+        media_asset_id:
+          type: string
+        viewer_session_id:
+          type: string
+        embedding_mode:
+          type: string
+          enum:
+            - invisible_ab
+            - visible_overlay
+            - hybrid
+        strength:
+          type: number
+          minimum: 0.1
+          maximum: 1.0
+          default: 0.5
+
+    ForensicWatermarkPatchRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+        embedding_mode:
+          type: string
+          enum:
+            - invisible_ab
+            - visible_overlay
+            - hybrid
+        strength:
+          type: number
+          minimum: 0.1
+          maximum: 1.0
+        status:
+          type: string
+          enum:
+            - active
+            - rotated
+            - revoked
+
+    ForensicWatermarkEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ForensicWatermarkResource'
+
+    ArchiveGalleryViewerResource:
+      type: object
+      required:
+        - id
+        - version
+        - archive_id
+        - gallery_manifest_url
+        - status
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        archive_id:
+          type: string
+        gallery_manifest_url:
+          type: string
+          format: uri
+        item_count:
+          type: integer
+          minimum: 0
+        thumbnail_strategy:
+          type: string
+          enum:
+            - lazy_range
+            - eager_sprites
+            - adaptive
+        allowed_mime_prefixes:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - indexing
+            - ready
+            - degraded
+            - archived
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ArchiveGalleryViewerListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ArchiveGalleryViewerResource'
+                next_cursor:
+                  type:
+                    - string
+                    - 'null'
+
+    ArchiveGalleryViewerCreateRequest:
+      type: object
+      required:
+        - archive_id
+      properties:
+        archive_id:
+          type: string
+        thumbnail_strategy:
+          type: string
+          enum:
+            - lazy_range
+            - eager_sprites
+            - adaptive
+          default: adaptive
+        allowed_mime_prefixes:
+          type: array
+          items:
+            type: string
+
+    ArchiveGalleryViewerPatchRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+        thumbnail_strategy:
+          type: string
+          enum:
+            - lazy_range
+            - eager_sprites
+            - adaptive
+        allowed_mime_prefixes:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - indexing
+            - ready
+            - degraded
+            - archived
+
+    ArchiveGalleryViewerEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ArchiveGalleryViewerResource'
+
+    LinkUnfurlerResource:
+      type: object
+      required:
+        - id
+        - version
+        - target_url
+        - sanitized_url
+        - stripped_tracker_count
+        - status
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        target_url:
+          type: string
+          format: uri
+        sanitized_url:
+          type: string
+          format: uri
+        title:
+          type: string
+        description:
+          type: string
+        proxied_image_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        stripped_tracker_count:
+          type: integer
+          minimum: 0
+        strip_policy:
+          type: string
+          enum:
+            - strict
+            - balanced
+        cache_ttl_seconds:
+          type: integer
+          minimum: 60
+        status:
+          type: string
+          enum:
+            - pending
+            - unfurled
+            - blocked
+            - expired
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    LinkUnfurlerListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LinkUnfurlerResource'
+                next_cursor:
+                  type:
+                    - string
+                    - 'null'
+
+    LinkUnfurlerCreateRequest:
+      type: object
+      required:
+        - target_url
+      properties:
+        target_url:
+          type: string
+          format: uri
+        strip_policy:
+          type: string
+          enum:
+            - strict
+            - balanced
+          default: strict
+        cache_ttl_seconds:
+          type: integer
+          minimum: 60
+          default: 3600
+
+    LinkUnfurlerPatchRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+        strip_policy:
+          type: string
+          enum:
+            - strict
+            - balanced
+        cache_ttl_seconds:
+          type: integer
+          minimum: 60
+        status:
+          type: string
+          enum:
+            - pending
+            - unfurled
+            - blocked
+            - expired
+
+    LinkUnfurlerEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/LinkUnfurlerResource'
+
+    DmcaLedgerResource:
+      type: object
+      required:
+        - id
+        - version
+        - notice_reference
+        - target_resource_id
+        - offender_account_id
+        - strike_count
+        - status
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        notice_reference:
+          type: string
+        claimant_name:
+          type: string
+        claimant_contact:
+          type: string
+          format: email
+        target_resource_id:
+          type: string
+        offender_account_id:
+          type: string
+        strike_count:
+          type: integer
+          minimum: 0
+        repeat_offender_action:
+          type: string
+          enum:
+            - none
+            - warn
+            - throttle
+            - suspend
+            - terminate
+        counter_notice_due_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+            - received
+            - takedown_applied
+            - counter_notice_pending
+            - restored
+            - retracted
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DmcaLedgerListResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DmcaLedgerResource'
+                next_cursor:
+                  type:
+                    - string
+                    - 'null'
+
+    DmcaLedgerCreateRequest:
+      type: object
+      required:
+        - notice_reference
+        - claimant_name
+        - claimant_contact
+        - target_resource_id
+        - offender_account_id
+      properties:
+        notice_reference:
+          type: string
+        claimant_name:
+          type: string
+        claimant_contact:
+          type: string
+          format: email
+        target_resource_id:
+          type: string
+        offender_account_id:
+          type: string
+        counter_notice_due_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+
+    DmcaLedgerPatchRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        expected_version:
+          type: integer
+          minimum: 1
+        repeat_offender_action:
+          type: string
+          enum:
+            - none
+            - warn
+            - throttle
+            - suspend
+            - terminate
+        counter_notice_due_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+            - received
+            - takedown_applied
+            - counter_notice_pending
+            - restored
+            - retracted
+
+    DmcaLedgerEventResponse:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DmcaLedgerResource'

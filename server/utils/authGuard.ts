@@ -1,3 +1,5 @@
+import { getHeaders, setHeader, type H3Event } from 'h3'
+import { getDatabase } from './db.ts'
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { getValidatedEnv, type ValidatedEnv } from './env.ts'
@@ -21,7 +23,7 @@ export interface AuthGuardSuccess {
 export interface AuthGuardFailure {
   ok: false
   statusCode: 401 | 403
-  code: 'UNAUTHENTICATED' | 'TENANT_HEADER_MISMATCH' | 'TENANT_MISMATCH' | 'FORBIDDEN_ROLE'
+  code: 'UNAUTHENTICATED' | 'TENANT_HEADER_MISMATCH' | 'TENANT_MISMATCH' | 'FORBIDDEN_ROLE' | 'FORBIDDEN_SCOPE'
   message: string
   headers: Record<string, string>
 }
@@ -67,7 +69,7 @@ export function verifySessionSignature(
     ) {
       return null
     }
-    if (Date.now() > parsed.exp) return null
+    if (!parsed.sid || !parsed.tid || !parsed.aid || !Number.isSafeInteger(parsed.exp) || Date.now() >= parsed.exp) return null
     return { sid: parsed.sid, tid: parsed.tid, aid: parsed.aid, exp: parsed.exp }
   } catch {
     return null
@@ -127,7 +129,13 @@ function parseSessionCookie(cookieHeader: string | undefined): string | undefine
   if (!cookieHeader) return undefined
   for (const part of cookieHeader.split(';')) {
     const [k, ...rest] = part.trim().split('=')
-    if (k === 'tera_rj_session') return decodeURIComponent(rest.join('='))
+    if (k === 'tera_rj_session') {
+      try {
+        return decodeURIComponent(rest.join('='))
+      } catch {
+        return undefined
+      }
+    }
   }
   return undefined
 }
@@ -145,7 +153,7 @@ function parseRoles(rawJson: string): AuthRole[] {
 export function authenticateRequest(
   db: DatabaseSync,
   headers: Record<string, string | string[] | undefined>,
-  options: { requiredRoles?: AuthRole[]; expectedTenantId?: string; env?: ValidatedEnv } = {},
+  options: { requiredRoles?: AuthRole[]; expectedTenantId?: string; scope?: string; env?: ValidatedEnv } = {},
 ): AuthGuardResult {
   const env = options.env ?? getValidatedEnv()
   const authHeader = normalizeHeader(headers, 'authorization')
@@ -153,7 +161,10 @@ export function authenticateRequest(
   const cookieToken = parseSessionCookie(normalizeHeader(headers, 'cookie'))
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined
 
-  const candidateToken = apiKeyHeader || bearerToken || cookieToken
+  const ambiguous = Object.entries(headers).some(([name, values]) =>
+    ['authorization', 'x-api-key', 'x-tenant-id'].includes(name.toLowerCase()) && Array.isArray(values) && values.length !== 1)
+  const candidateToken = ambiguous || (apiKeyHeader && authHeader) ? undefined
+    : apiKeyHeader ?? (authHeader ? bearerToken : cookieToken)
   if (!candidateToken) {
     return {
       ok: false,
@@ -177,7 +188,7 @@ export function authenticateRequest(
       `).get(verified.sid, tokenHash) as {
         id: string; tenant_id: string; actor_id: string; roles_json: string; revoked: number; expires_at: string
       } | undefined
-      if (row && row.tenant_id === verified.tid && Date.parse(row.expires_at) > Date.now()) {
+      if (row && row.actor_id === verified.aid && row.tenant_id === verified.tid && Date.parse(row.expires_at) > Date.now()) {
         principal = {
           tenantId: row.tenant_id,
           actorId: row.actor_id,
@@ -187,16 +198,26 @@ export function authenticateRequest(
         }
       }
     }
-  } else {
+  } else if (candidateToken.startsWith('r31k_') && (apiKeyHeader || bearerToken)) {
     const lookupHash = sha256Hex(candidateToken)
     const row = db.prepare(`
-      SELECT id, tenant_id, actor_id, roles_json, revoked, expires_at
+      SELECT id, tenant_id, actor_id, roles_json, scopes_json, revoked, expires_at
       FROM r31_api_keys
       WHERE lookup_hash = ? AND revoked = 0
     `).get(lookupHash) as {
-      id: string; tenant_id: string; actor_id: string; roles_json: string; revoked: number; expires_at: string | null
+      id: string; tenant_id: string; actor_id: string; roles_json: string; scopes_json: string; revoked: number; expires_at: string | null
     } | undefined
-    if (row && (!row.expires_at || Date.parse(row.expires_at) > Date.now())) {
+    if (row && (row.expires_at === null || Date.parse(row.expires_at) > Date.now())) {
+      let scopes: unknown
+      try {
+        scopes = JSON.parse(row.scopes_json)
+      } catch {
+        scopes = null
+      }
+      if (!Array.isArray(scopes) || !scopes.every(scope => typeof scope === 'string') ||
+          !(scopes.includes('*') || (options.scope && scopes.includes(options.scope)))) {
+        return { ok: false, statusCode: 403, code: 'FORBIDDEN_SCOPE', message: 'Credential does not grant this scope', headers: NO_STORE_HEADERS }
+      }
       principal = {
         tenantId: row.tenant_id,
         actorId: row.actor_id,
@@ -207,7 +228,7 @@ export function authenticateRequest(
     }
   }
 
-  if (!principal) {
+  if (!principal || !db.prepare("SELECT 1 FROM r31_tenants WHERE id = ? AND status = 'active'").get(principal.tenantId)) {
     return {
       ok: false,
       statusCode: 401,
@@ -262,4 +283,19 @@ export function authenticateRequest(
   }
 
   return { ok: true, principal, headers: NO_STORE_HEADERS }
+}
+
+export function requireAuthenticatedPrincipal(event: H3Event, roles: AuthRole[]) {
+  setHeader(event, 'Cache-Control', 'private, no-store')
+  try {
+    const result = authenticateRequest(getDatabase(), getHeaders(event), { requiredRoles: roles })
+    if (result.ok) return result
+    return { ...result, error: { code: result.code, message: result.message } }
+  } catch (error) {
+    console.error('Feature authentication unavailable', error instanceof Error ? error.name : 'UnknownError')
+    return {
+      ok: false as const, statusCode: 503,
+      error: { code: 'AUTH_UNAVAILABLE', message: 'Authentication storage or configuration is unavailable' },
+    }
+  }
 }

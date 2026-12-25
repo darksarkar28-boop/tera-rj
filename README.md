@@ -543,3 +543,9 @@ Atur URL layanan yang dihosting sendiri dan kredensial fitur opsional di `.env`.
 
 Proyek ini dilisensikan di bawah [PolyForm Noncommercial License 1.0.0 dengan Klausul Anti-AI](LICENSE).
 Situs web pembuat: [heybran.my.id](https://heybran.my.id) | GitHub: [@BranProHengker](https://github.com/BranProHengker)
+
+## Workspace operations · Pengelolaan ruang kerja
+
+The optional authenticated workspace at `/unified/batch-8` uses a Node server, SQLite and explicit credentials. See the [operator guide](docs/engineering/workspace.md) before enabling it. Offline and cloud feature branches have independent acceptance gates.
+
+Ruang kerja opsional di `/unified/batch-8` memakai server Node, SQLite, dan kredensial terverifikasi. Ikuti [panduan operator](docs/engineering/workspace.md) sebelum mengaktifkannya. Setiap fitur harus lulus pengujian integrasi tersendiri.

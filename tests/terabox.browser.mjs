@@ -26,7 +26,8 @@ async function startApp(t, environment = {}) {
     stdio: 'inherit',
   })
   t.after(() => app.kill())
-  for (let i = 0; i < 100 && app.exitCode === null; i++) {
+  const startDeadline = Date.now() + (environment.TERABOX_PREPARE_LONG_FIXTURE ? 35000 : 10000)
+  while (Date.now() < startDeadline && app.exitCode === null) {
     try {
       if ((await fetch(origin, { method: 'HEAD', signal: AbortSignal.timeout(1500) })).ok) return origin
     } catch {
@@ -135,7 +136,7 @@ test('TeraBox browser journey with local TeraBox and CDN fixtures', { timeout: 9
 })
 
 test('public playback selects full sources, renews, seeks and identifies previews', { timeout: 90_000 }, async t => {
-  const origin = await startApp(t)
+  const origin = await startApp(t, { TERABOX_PREPARE_LONG_FIXTURE: '1' })
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 375, height: 820 } })
@@ -198,7 +199,8 @@ test('public playback selects full sources, renews, seeks and identifies preview
     }))
     throw new Error('Expected playback through the final frame ' + JSON.stringify(state), { cause: error })
   }
-  assert.ok(await video.evaluate(v => v.currentTime > 7199))
+  const end = await video.evaluate(v => ({ time: v.currentTime, duration: v.duration, ended: v.ended }))
+  assert.ok(end.time > 7199, 'Expected two hours of playback, observed ' + JSON.stringify(end))
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await open('Preview')
   await notice.waitFor()

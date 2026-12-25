@@ -31,7 +31,7 @@ This catalog records concrete defects audited in the baseline codebase, their ro
 - **Status:** Resolved in Phase 0
 - **Defect:** Pull requests could be merged without machine-verified test reports, diff policy checks, or proof that shortcuts (weak crypto, spoofable headers, in-memory route stores) were absent.
 - **Root Cause:** No automated verification script or required GitHub Actions workflow existed in `.github/workflows/`.
-- **Resolution:** Added `scripts/ci/verify-pr-evidence.mjs` and `.github/workflows/tera-rj-verification-gate.yml` to enforce fail-closed diff and JSON test-report verification on every PR.
+- **Resolution:** Added `scripts/ci/verify-pr-evidence.mjs` and `.github/workflows/ci.yml` to enforce fail-closed diff and JSON test-report verification on every PR.
 
 ## INC-005: Issue #2 Remaining Acceptance Item (TeraBox Playback Selection)
 
@@ -39,3 +39,10 @@ This catalog records concrete defects audited in the baseline codebase, their ro
 - **Defect:** Issue #2 still has an unresolved acceptance criterion regarding short preview versus full-length TeraBox playback selection.
 - **Root Cause:** Playback stream selection logic in the baseline downloader/player flow does not yet distinguish and select full-length streams over short preview streams consistently.
 - **Resolution:** Tracked in the active production queue for dedicated implementation and regression testing.
+
+
+## INC-006 — Session bootstrap imported a dependent PR
+
+The Foundation failed typechecking because its v2 handler imported the standalone application's adapter from R31-F38. The envelope described in OpenAPI also differed from the client view. The shared service now owns the signed bootstrap response, resolves preferences by verified tenant and actor, and includes the shell contract fields. The packaged integration tests start two independent servers outside the checkout and cover authorization, contention, rollback, credential rotation and persistence.
+
+The static PM2 import also pulled generated Nitro globals into source typechecking after a build. The root launcher resolves the entry URL at runtime. Run typecheck both on a clean checkout and after a packaged run.

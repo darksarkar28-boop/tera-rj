@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 
 type FeatureKey = 'f36' | 'f37' | 'f38' | 'f39' | 'f40'
 
@@ -103,13 +103,37 @@ const FEATURES: Array<{
   },
 ]
 
-const activeKey = ref<FeatureKey>('f36')
+const available = FEATURES.filter(feature => Object.hasOwn(useAppConfig().r31Endpoints, feature.endpoint))
+const activeKey = ref<FeatureKey>(available[0]?.key ?? 'f36')
 const apiKey = ref('')
 const bearerToken = ref('')
 const idempotencyKey = ref(`idem-b8-${Date.now()}`)
-const payloadText = ref(JSON.stringify(FEATURES[0].defaultPayload, null, 2))
+const payloadText = ref(JSON.stringify((available[0] ?? FEATURES[0]).defaultPayload, null, 2))
 const records = ref<BatchRecord[]>([])
-const bootstrapResult = ref<Record<string, unknown> | null>(null)
+interface Snapshot {
+  tenant_id: string
+  actor_id: string
+  roles: string[]
+  version: number
+  routes: string[]
+  prefs: { high_contrast: boolean; home_route: string }
+}
+const bootstrapResult = ref<Snapshot | null>(null)
+const home = ref('/')
+const contrast = ref(false)
+let controller: AbortController | undefined
+function discardAccount() {
+  controller?.abort()
+  controller = undefined
+  bootstrapResult.value = null
+  home.value = '/'
+  contrast.value = false
+  records.value = []
+  selectFeature(activeKey.value)
+  loading.value = false
+}
+watch([apiKey, bearerToken], discardAccount, { flush: 'sync' })
+onBeforeUnmount(() => controller?.abort())
 const loading = ref(false)
 const errorMessage = ref('')
 const statusBanner = ref<'idle' | 'success' | 'degraded' | 'error'>('idle')
@@ -130,6 +154,7 @@ function selectFeature(key: FeatureKey) {
 }
 
 function buildAuthHeaders(includeIdempotency = false): Record<string, string> {
+  if (apiKey.value.trim() && bearerToken.value.trim()) throw new Error('Use one credential at a time.')
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
@@ -232,28 +257,44 @@ async function deleteRecord(id: string) {
   }
 }
 
-async function fetchWebBootstrap() {
+async function fetchWebBootstrap(save = false) {
+  const previous = bootstrapResult.value
+  const request = new AbortController()
+  controller?.abort()
+  controller = request
   loading.value = true
   errorMessage.value = ''
+  statusBanner.value = 'idle'
+  bootstrapResult.value = null
   try {
-    const res = await fetch('/api/v2/session/bootstrap', {
-      method: 'GET',
+    const res = await fetch(save ? '/api/v2/session/preferences' : '/api/v2/session/bootstrap', {
+      method: save ? 'PATCH' : 'GET',
       headers: buildAuthHeaders(false),
+      signal: request.signal,
+      cache: 'no-store',
+      body: save ? JSON.stringify({ expected_version: previous?.version, home_route: home.value, high_contrast: contrast.value }) : undefined,
     })
-    const data = (await res.json()) as { ok?: boolean; bootstrap?: Record<string, unknown>; error?: { message?: string } }
-    if (!res.ok || !data.ok) {
-      statusBanner.value = 'error'
-      errorMessage.value = data.error?.message ?? `Bootstrap failed (${res.status})`
-      return
+    const data = await res.json()
+    if (request.signal.aborted) return
+    if (!res.ok || data?.ok !== true) throw new Error(data?.error?.message || `Session request failed (${res.status})`)
+    const snapshot: Snapshot = data.bootstrap
+    if (!snapshot?.tenant_id || !snapshot.actor_id || !Array.isArray(snapshot.roles) ||
+        !Number.isSafeInteger(snapshot.version) || !Array.isArray(snapshot.routes) ||
+        !snapshot.routes.every(route => typeof route === 'string' && /^\/[a-z0-9/-]*$/.test(route) && !route.includes('//')) ||
+        !snapshot.routes.includes(snapshot.prefs?.home_route) || typeof snapshot.prefs?.high_contrast !== 'boolean') {
+      throw new Error('Invalid session response. Reload before making changes.')
     }
-    bootstrapResult.value = data.bootstrap ?? null
+    home.value = snapshot.prefs.home_route
+    contrast.value = snapshot.prefs.high_contrast
+    bootstrapResult.value = snapshot
     statusBanner.value = 'success'
-    statusDetail.value = 'Bootstrapped standalone web shell session via /api/v2/session/bootstrap'
+    statusDetail.value = save ? 'Preferences saved.' : 'Workspace connected.'
   } catch (err) {
+    if (request.signal.aborted) return
     statusBanner.value = 'error'
-    errorMessage.value = err instanceof Error ? err.message : 'Bootstrap error'
+    errorMessage.value = err instanceof Error ? err.message : 'Could not connect to the workspace.'
   } finally {
-    loading.value = false
+    if (!request.signal.aborted) loading.value = false
   }
 }
 </script>
@@ -262,10 +303,10 @@ async function fetchWebBootstrap() {
   <main class="mx-auto max-w-6xl space-y-6 p-6">
     <header class="rounded-xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
       <h1 class="text-2xl font-bold">
-        Batch 8 Unified Production Console (R31-F36 – R31-F40)
+        Workspace settings
       </h1>
       <p class="mt-1 text-sm text-slate-300">
-        Geo-Replication, Cross-Org Federation, Standalone Web Shell, Native Desktop Sync, and P8 Aether Platform Integration
+        Connect with one credential to view your workspace and change personal preferences.
       </p>
     </header>
 
@@ -275,7 +316,7 @@ async function fetchWebBootstrap() {
         <input
           v-model="apiKey"
           type="password"
-          placeholder="tera_rj_live_..."
+          autocomplete="off"
           class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
         >
       </label>
@@ -284,11 +325,11 @@ async function fetchWebBootstrap() {
         <input
           v-model="bearerToken"
           type="password"
-          placeholder="Optional signed token"
+          autocomplete="off"
           class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
         >
       </label>
-      <label class="flex flex-col gap-1 text-xs text-slate-300">
+      <label v-if="available.length" class="flex flex-col gap-1 text-xs text-slate-300">
         <span>Idempotency-Key</span>
         <input
           v-model="idempotencyKey"
@@ -300,7 +341,7 @@ async function fetchWebBootstrap() {
 
     <nav class="flex flex-wrap gap-2" aria-label="Batch 8 Features">
       <button
-        v-for="feat in FEATURES"
+        v-for="feat in available"
         :key="feat.key"
         type="button"
         class="rounded-lg border px-3 py-2 text-sm font-medium transition"
@@ -312,9 +353,10 @@ async function fetchWebBootstrap() {
       <button
         type="button"
         class="ml-auto rounded-lg border border-sky-500 bg-sky-700 px-3 py-2 text-sm font-medium text-white"
-        @click="fetchWebBootstrap"
+        :disabled="loading"
+        @click="fetchWebBootstrap()"
       >
-        GET /api/v2/session/bootstrap
+        {{ loading ? 'Connecting…' : 'Load workspace' }}
       </button>
     </nav>
 
@@ -340,7 +382,40 @@ async function fetchWebBootstrap() {
       {{ statusDetail }}
     </div>
 
-    <section class="grid gap-6 lg:grid-cols-2">
+    <form
+      v-if="bootstrapResult"
+      class="space-y-4 rounded-xl border p-5 text-white"
+      :class="contrast ? 'border-white bg-black' : 'border-slate-700 bg-slate-900'"
+      @submit.prevent="fetchWebBootstrap(true)"
+    >
+      <h2 class="text-lg font-semibold">
+        {{ bootstrapResult.tenant_id }} / {{ bootstrapResult.actor_id }}
+      </h2>
+      <p>{{ bootstrapResult.roles.join(', ') }} · Revision {{ bootstrapResult.version }}</p>
+      <label class="flex flex-col gap-2">
+        Home page
+        <select v-model="home" class="rounded border border-current bg-slate-950 p-3">
+          <option v-for="route in bootstrapResult.routes" :key="route" :value="route">
+            {{ route }}
+          </option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2">
+        <input v-model="contrast" type="checkbox"> High contrast on this panel
+      </label>
+      <div class="flex items-center gap-4">
+        <button
+          v-if="bootstrapResult.roles.some(role => ['admin', 'writer'].includes(role))"
+          class="rounded bg-sky-700 px-4 py-3 font-medium text-white"
+          type="submit"
+        >
+          Save preferences
+        </button>
+        <span v-else>Read-only access</span>
+        <NuxtLink class="underline" :to="bootstrapResult.prefs.home_route">Open saved home page</NuxtLink>
+      </div>
+    </form>
+    <section v-if="available.length" class="grid gap-6 lg:grid-cols-2">
       <div class="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 class="text-lg font-semibold text-white">
           {{ activeFeature.code }} — {{ activeFeature.title }}
@@ -406,12 +481,6 @@ async function fetchWebBootstrap() {
           </li>
         </ul>
 
-        <div v-if="bootstrapResult" class="mt-4 rounded-lg border border-sky-700 bg-slate-950 p-3">
-          <h3 class="text-xs font-semibold text-sky-300">
-            Session Bootstrap Snapshot
-          </h3>
-          <pre class="mt-1 max-h-40 overflow-auto font-mono text-[11px] text-slate-300">{{ JSON.stringify(bootstrapResult, null, 2) }}</pre>
-        </div>
       </div>
     </section>
   </main>

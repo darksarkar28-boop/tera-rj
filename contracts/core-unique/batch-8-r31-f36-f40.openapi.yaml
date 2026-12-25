@@ -353,6 +353,38 @@ paths:
         '503':
           $ref: '#/components/responses/ProviderUnavailableErrorResponse'
 
+  /api/v2/session/preferences:
+    patch:
+      tags: [R31-F38]
+      operationId: saveWorkspacePreferences
+      summary: Save personal preferences with an explicit writer credential and the observed version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [home_route, high_contrast, expected_version]
+              properties:
+                home_route:
+                  type: string
+                  enum: ['/', '/d/terabox', '/tools/pairdrop', '/tools/background-remover', '/tools/pdf-tools']
+                high_contrast: {type: boolean}
+                expected_version: {type: integer, minimum: 0}
+      responses:
+        '200': {$ref: '#/components/responses/SessionBootstrapResponse'}
+        '400': {description: Malformed JSON}
+        '401': {description: Missing or invalid credential}
+        '403': {description: 'Forbidden role, scope or tenant'}
+        '409': {description: Stale workspace revision}
+        '411': {description: A known body length is required}
+        '413': {description: Request exceeds 2048 bytes}
+        '415': {description: JSON required}
+        '422': {description: Invalid preferences or revision}
+        '429': {description: Tenant request limit reached}
+        '503': {description: Workspace store unavailable}
+
   /api/v2/tera_rj/standalone-desktop-application:
     post:
       tags: [R31-F39]
@@ -887,6 +919,9 @@ components:
     SessionBootstrapPayload:
       type: object
       required:
+        - ok
+        - statusCode
+        - bootstrap
         - schema_version
         - session_id
         - user_id
@@ -904,6 +939,26 @@ components:
           type: string
         tenant_id:
           type: string
+        ok: {const: true}
+        statusCode: {const: 200}
+        bootstrap:
+          type: object
+          required: [actor_id, tenant_id, version, roles, routes, prefs, bootstrap_claims, bootstrap_signature_hex, claims_sha256]
+          properties:
+            actor_id: {type: string}
+            tenant_id: {type: string}
+            version: {type: integer, minimum: 0}
+            roles: {type: array, items: {type: string}}
+            routes: {type: array, items: {type: string}}
+            prefs:
+              type: object
+              required: [home_route, high_contrast]
+              properties:
+                home_route: {type: string}
+                high_contrast: {type: boolean}
+            bootstrap_claims: {type: object}
+            claims_sha256: {type: string}
+            bootstrap_signature_hex: {type: string}
         shell_version:
           type: string
         enabled_features:

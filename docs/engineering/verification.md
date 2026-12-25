@@ -1,7 +1,7 @@
 # Engineering Verification Standard
 
 Repository: `darksarkar28-boop/tera-rj`
-Branch policy: All changes must pass local and CI verification before merge to `main`.
+Branch policy: All changes must pass local and CI verification before merge to `master`.
 
 ## Baseline Local & CI Commands
 
@@ -13,8 +13,11 @@ pnpm lint
 pnpm typecheck
 pnpm build
 pnpm test
-node scripts/ci/run-tests-json.mjs
-node scripts/ci/verify-pr-evidence.mjs --diff <file> --test-report <file>
+pnpm test:player
+node --test tests/workspace.browser.mjs
+node scripts/ci/run-tests-json.mjs --out /tmp/tera-tests.json tests/*.test.mjs scripts/ci/*.test.mjs
+git diff origin/master...HEAD > /tmp/tera.diff
+node scripts/ci/verify-pr-evidence.mjs --diff /tmp/tera.diff --test-report /tmp/tera-tests.json
 ```
 
 - `pnpm install --frozen-lockfile` — Installs deterministic dependencies matching `pnpm-lock.yaml`.
@@ -62,3 +65,10 @@ Every feature batch must satisfy all four layers before a PR can move out of Dra
 
 - **NEVER** write `Closes #6`, `Fixes #6`, `Closes #7`, or `Fixes #7` in PR titles, PR bodies, or commit messages.
 - **ALWAYS** reference master trackers using `Part of #6 (<FEATURE_IDs>)` or `Part of #7 (<FEATURE_IDs>)` so partial batch merges do not prematurely auto-close master tracking issues.
+
+
+## R31 workspace and stacked feature checks
+
+Use the [workspace runbook](workspace.md) for deployment. Run browser tests after building. The test hosts need FFmpeg and Chrome or the Playwright Chromium headless shell. Set `CHROME_PATH` to the local executable if needed.
+
+CI targets `master` and `prod/foundation-80pr`. It verifies the actual PR body and three-dot diff independently of technical validation. A feature branch must contain its matching `tests/isolated/r31-fNN.test.mjs` file. The test runner includes every installed isolated suite on the merge candidate. A passing gate on the Foundation alone cannot certify an unmerged feature. Keep acceptance boxes open until each requested behavior works.

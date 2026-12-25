@@ -6,7 +6,7 @@ These rules apply equally to human contributors and AI agents working on `darksa
 
 - Governance, CI, tooling, and documentation changes: `chore/<short-kebab-description>`
 - Production feature batches: `prod/batch-<N>-<short-kebab-description>`
-- Never commit directly to `main`. Open a pull request for every change.
+- Never commit directly to `master`. Open a pull request for every change.
 
 ## 2. 4-Layer Production Standard
 
@@ -20,7 +20,7 @@ Every production feature must be 100% complete across all four layers (see `docs
 ## 3. Zero-Shortcut Policy
 
 - Do not ship mock/stub handlers, hardcoded credentials, or in-memory fallbacks in production routes.
-- Do not bypass or weaken `scripts/ci/verify-pr-evidence.mjs` or `.github/workflows/tera-rj-verification-gate.yml`.
+- Do not bypass or weaken `scripts/ci/verify-pr-evidence.mjs` or `.github/workflows/ci.yml`.
 - All new files under `core/*`, `server/api/v2/*`, and `pages/unified/*` must pass strict TypeScript with **0 errors**.
 - Incomplete work must remain a **Draft PR** until all four layers and verification commands pass.
 

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
 const EnvSchema = z.object({
-  TERA_RJ_AUTH_SIGNING_SECRET: z.string().min(32, 'TERA_RJ_AUTH_SIGNING_SECRET must be >= 32 chars'),
-  TERA_RJ_ENCRYPTION_KEY: z.string().min(32, 'TERA_RJ_ENCRYPTION_KEY must be >= 32 chars'),
-  TERA_RJ_DB_PATH: z.string().min(1).default(':memory:'),
+  TERA_RJ_AUTH_SIGNING_SECRET: z.string().trim().min(32, 'TERA_RJ_AUTH_SIGNING_SECRET must be >= 32 chars'),
+  TERA_RJ_ENCRYPTION_KEY: z.string().trim().min(32, 'TERA_RJ_ENCRYPTION_KEY must be >= 32 chars'),
+  TERA_RJ_DB_PATH: z.string().trim().min(1).default(':memory:'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 })
 
@@ -23,6 +23,12 @@ export function getValidatedEnv(source: Record<string, string | undefined> = pro
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
     throw new Error(`Invalid environment configuration: ${details}`)
+  }
+  if (parsed.data.TERA_RJ_AUTH_SIGNING_SECRET === parsed.data.TERA_RJ_ENCRYPTION_KEY) {
+    throw new Error('Invalid environment configuration: use independent signing and encryption keys')
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.TERA_RJ_DB_PATH === ':memory:') {
+    throw new Error('Invalid environment configuration: production requires a persistent TERA_RJ_DB_PATH')
   }
   if (source === process.env) cachedEnv = parsed.data
   return parsed.data

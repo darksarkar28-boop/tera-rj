@@ -41,6 +41,9 @@ importers:
       gifshot:
         specifier: ^0.4.5
         version: 0.4.5
+      h3:
+        specifier: 1.15.11
+        version: 1.15.11
       hls.js:
         specifier: ^1.7.4
         version: 1.7.4

@@ -4,7 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
-    branches: [master]
+    branches: [master, 'prod/foundation-80pr']
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +18,8 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
@@ -48,7 +51,16 @@ jobs:
 
       - name: Test
         working-directory: ${{ steps.app.outputs.dir }}
-        run: pnpm test
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          selected=(tests/isolated/*.test.mjs)
+          if [[ "${GITHUB_HEAD_REF:-}" =~ ^feat/r31-f([0-9]{2})- ]]; then
+            expected="tests/isolated/r31-f${BASH_REMATCH[1]}.test.mjs"
+            test -f "$expected"
+          fi
+          node scripts/ci/run-tests-json.mjs --out "$RUNNER_TEMP/report.json" tests/*.test.mjs scripts/ci/*.test.mjs "${selected[@]}"
+          node scripts/ci/verify-pr-evidence.mjs --test-report "$RUNNER_TEMP/report.json"
 
       - name: Test TeraBox player in Chrome
         working-directory: ${{ steps.app.outputs.dir }}
@@ -57,8 +69,45 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-          export CHROME_PATH="$(command -v google-chrome)"
-          if [ -z "$CHROME_PATH" ]; then
+          if command -v google-chrome >/dev/null; then
+            export CHROME_PATH="$(command -v google-chrome)"
+          else
             pnpm exec playwright-core install --with-deps chromium --only-shell
           fi
           pnpm test:player
+          node --test tests/workspace.browser.mjs
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Check policy regressions
+        run: node --test scripts/ci/verify-pr-evidence.test.mjs
+      - name: Verify PR evidence and three-dot diff
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          node -e "const fs = require('node:fs'); process.stdout.write(JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request.body || '')" > "$RUNNER_TEMP/pr-body.md"
+          git diff --no-ext-diff --no-textconv "$BASE...$HEAD_REVISION" > "$RUNNER_TEMP/review.diff"
+          node scripts/ci/verify-pr-evidence.mjs --pr-body "$RUNNER_TEMP/pr-body.md" --diff "$RUNNER_TEMP/review.diff"
+
+  gate:
+    name: tera-rj Verification Gate
+    needs: [validate, policy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful technical and policy jobs
+        env:
+          TECHNICAL: ${{ needs.validate.result }}
+          POLICY: ${{ needs.policy.result }}
+        run: test "$TECHNICAL" = success && test "$POLICY" = success

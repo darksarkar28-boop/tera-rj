@@ -1,0 +1,1197 @@
+openapi: 3.1.0
+info:
+  title: rj-terabox Batch 7 Unified API (R31-F31 to R31-F35)
+  version: 1.0.0
+  description: >-
+    OpenAPI 3.1.0 contract for Batch 7 unified endpoints covering air-gapped sovereign Docker and
+    Helm bundles, sandboxed plugin marketplace and hook runtime, full i18n/RTL regional compliance
+    pack, offline-first responsive PWA with push alerts, and self-optimizing autonomous domain
+    agent v2.
+servers:
+  - url: /
+    description: Mounted Nuxt 3 Nitro server origin
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
+tags:
+  - name: R31-F31
+    description: Air-Gapped Sovereign Docker and Helm Bundle
+  - name: R31-F32
+    description: Sandboxed Plugin Marketplace and Hook Runtime
+  - name: R31-F33
+    description: Full i18n, RTL, and Regional Compliance Pack
+  - name: R31-F34
+    description: Offline-First Responsive PWA and Push Alerts
+  - name: R31-F35
+    description: Self-Optimizing Autonomous Domain Agent v2
+
+paths:
+  /api/v2/tera_rj/air-gapped-sovereign-docker-helm-bundle:
+    post:
+      tags: [R31-F31]
+      operationId: createR31F31Record
+      summary: Create an air-gapped sovereign Docker and Helm bundle record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F31CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F31]
+      operationId: listR31F31Records
+      summary: List air-gapped sovereign Docker and Helm bundle records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F31]
+      operationId: updateR31F31Record
+      summary: Update an air-gapped sovereign Docker and Helm bundle record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F31]
+      operationId: softDeleteR31F31Record
+      summary: Soft-delete an air-gapped sovereign Docker and Helm bundle record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/sandboxed-plugin-marketplace-hook-runtime:
+    post:
+      tags: [R31-F32]
+      operationId: createR31F32Record
+      summary: Create a sandboxed plugin marketplace and hook runtime record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F32CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F32]
+      operationId: listR31F32Records
+      summary: List sandboxed plugin marketplace and hook runtime records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F32]
+      operationId: updateR31F32Record
+      summary: Update a sandboxed plugin marketplace and hook runtime record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F32]
+      operationId: softDeleteR31F32Record
+      summary: Soft-delete a sandboxed plugin marketplace and hook runtime record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/full-i18n-rtl-regional-compliance-pack:
+    post:
+      tags: [R31-F33]
+      operationId: createR31F33Record
+      summary: Create a full i18n, RTL, and regional compliance pack record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F33CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F33]
+      operationId: listR31F33Records
+      summary: List full i18n, RTL, and regional compliance pack records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F33]
+      operationId: updateR31F33Record
+      summary: Update a full i18n, RTL, and regional compliance pack record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F33]
+      operationId: softDeleteR31F33Record
+      summary: Soft-delete a full i18n, RTL, and regional compliance pack record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/offline-first-responsive-pwa-push-alerts:
+    post:
+      tags: [R31-F34]
+      operationId: createR31F34Record
+      summary: Create an offline-first responsive PWA and push alerts record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F34CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F34]
+      operationId: listR31F34Records
+      summary: List offline-first responsive PWA and push alerts records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F34]
+      operationId: updateR31F34Record
+      summary: Update an offline-first responsive PWA and push alerts record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F34]
+      operationId: softDeleteR31F34Record
+      summary: Soft-delete an offline-first responsive PWA and push alerts record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+  /api/v2/tera_rj/self-optimizing-autonomous-domain-agent-v2:
+    post:
+      tags: [R31-F35]
+      operationId: createR31F35Record
+      summary: Create a self-optimizing autonomous domain agent v2 record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/R31F35CreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    get:
+      tags: [R31-F35]
+      operationId: listR31F35Records
+      summary: List self-optimizing autonomous domain agent v2 records or stream CloudEvents 1.0 SSE
+      parameters:
+        - $ref: '#/components/parameters/IncludeDeletedQuery'
+        - $ref: '#/components/parameters/SimulatePoolDegradedQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListOrStreamStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    patch:
+      tags: [R31-F35]
+      operationId: updateR31F35Record
+      summary: Update a self-optimizing autonomous domain agent v2 record with optimistic locking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+    delete:
+      tags: [R31-F35]
+      operationId: softDeleteR31F35Record
+      summary: Soft-delete a self-optimizing autonomous domain agent v2 record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/RecordIdQuery'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/SoftDeletedStateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedErrorResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundErrorResponse'
+        '409':
+          $ref: '#/components/responses/VersionConflictErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitErrorResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Static or rotated tenant API key passed in x-api-key header.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Authenticated user or service session token passed via Authorization Bearer header.
+
+  headers:
+    CacheControlNoStore:
+      description: Disables caching of authenticated API responses and sensitive payloads.
+      schema:
+        type: string
+        const: no-store
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key ensuring safe retries for mutating requests.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    RecordIdQuery:
+      name: id
+      in: query
+      required: false
+      description: Target persisted state record identifier.
+      schema:
+        type: string
+        minLength: 1
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: false
+      description: Expected optimistic-lock version for conflict detection.
+      schema:
+        type: integer
+        minimum: 1
+    IncludeDeletedQuery:
+      name: include_deleted
+      in: query
+      required: false
+      description: Include soft-deleted records in GET responses.
+      schema:
+        type: boolean
+        default: false
+    SimulatePoolDegradedQuery:
+      name: simulate_pool_degraded
+      in: query
+      required: false
+      description: Force degraded provider pool fallback simulation for verification.
+      schema:
+        type: boolean
+        default: false
+
+  responses:
+    CreatedStateResponse:
+      description: Record created or replayed via Idempotency-Key
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MutationStateResponse'
+    UpdatedStateResponse:
+      description: Record updated with incremented optimistic-lock version
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MutationStateResponse'
+    SoftDeletedStateResponse:
+      description: Record soft-deleted and tombstoned
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SoftDeleteResponse'
+    ListOrStreamStateResponse:
+      description: List of persisted state records or CloudEvents 1.0 SSE stream
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ListStateResponse'
+        text/event-stream:
+          schema:
+            $ref: '#/components/schemas/CloudEventSseFrame'
+          examples:
+            cloudEventStream:
+              summary: CloudEvents 1.0 SSE frame
+              value: >-
+                event: cloudevent
+                id: evt-r31-batch7-0001
+                data: {"specversion":"1.0","id":"evt-r31-batch7-0001","source":"/api/v2/tera_rj/air-gapped-sovereign-docker-helm-bundle","type":"com.aether.r31.air_gapped_sovereign_docker_helm_bundle.v1","datacontenttype":"application/json","time":"2026-12-19T00:00:00Z","data":{"id":"rec-001","feature_id":"R31-F31","schema_version":"internal.core.v1","status":"active","version":1,"audit_checksum":"sha256-example"}}
+    ValidationErrorResponse:
+      description: Invalid request schema or payload (400)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UnauthorizedErrorResponse:
+      description: Missing or invalid API key or Bearer token (401)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ForbiddenErrorResponse:
+      description: Authenticated principal lacks permission for target resource (403)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFoundErrorResponse:
+      description: Target record not found (404)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    VersionConflictErrorResponse:
+      description: Optimistic-lock expected_version or idempotency conflict (409)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimitErrorResponse:
+      description: Quota or rate limit exceeded (429)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ProviderUnavailableErrorResponse:
+      description: Upstream provider pool unavailable or degraded (503)
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControlNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            providerUnavailable:
+              summary: Degraded pool fallback error envelope
+              value:
+                code: OWN18_PROVIDER_UNAVAILABLE
+                message: Upstream provider pool degraded; fallback response triggered.
+                retryable: true
+                degraded_fallback: true
+                trace_id: trc-r31-batch7-0001
+
+  schemas:
+    Batch7FeatureCode:
+      type: string
+      enum:
+        - R31-F31
+        - R31-F32
+        - R31-F33
+        - R31-F34
+        - R31-F35
+
+    Batch7EventType:
+      type: string
+      enum:
+        - com.aether.r31.air_gapped_sovereign_docker_helm_bundle.v1
+        - com.aether.r31.sandboxed_plugin_marketplace_hook_runtime.v1
+        - com.aether.r31.full_i18n_rtl_regional_compliance_pack.v1
+        - com.aether.r31.offline_first_responsive_pwa_push_alerts.v1
+        - com.aether.r31.self_optimizing_autonomous_domain_agent_v2.v1
+
+    BaseCreateRequest:
+      type: object
+      required:
+        - schema_version
+        - feature_id
+      properties:
+        schema_version:
+          type: string
+          const: internal.core.v1
+        feature_id:
+          $ref: '#/components/schemas/Batch7FeatureCode'
+        simulate_pool_degraded:
+          type: boolean
+          default: false
+
+    R31F31CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - release_name
+            - helm_chart_version
+            - oci_images
+            - air_gapped_mode
+            - gitops_revision
+          properties:
+            release_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: sovereign-prod-v1
+            helm_chart_version:
+              type: string
+              minLength: 1
+              maxLength: 64
+              default: 1.4.0
+            oci_images:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                minLength: 1
+              default:
+                - registry.local/tera-rj:1.4.0
+            air_gapped_mode:
+              type: boolean
+              default: true
+            gitops_revision:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: rev-a1b2c3
+
+    R31F32CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - plugin_id
+            - version
+            - hook_event
+            - requested_capabilities
+            - allowed_capabilities
+            - entrypoint_digest
+          properties:
+            plugin_id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: watermark-pro
+            version:
+              type: string
+              minLength: 1
+              maxLength: 64
+              default: 2.1.0
+            hook_event:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: post_resolve
+            requested_capabilities:
+              type: array
+              items:
+                type: string
+                minLength: 1
+              default:
+                - read:metadata
+            allowed_capabilities:
+              type: array
+              items:
+                type: string
+                minLength: 1
+              default:
+                - read:metadata
+                - emit:metric
+            entrypoint_digest:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: sha256:abc12345
+
+    R31F33CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - locale
+            - messages
+            - compliance_frameworks
+            - data_residency_region
+          properties:
+            locale:
+              type: string
+              minLength: 2
+              maxLength: 32
+              default: ar-SA
+            messages:
+              type: object
+              additionalProperties:
+                type: string
+              default:
+                welcome: 'مرحبا بك في منصة Tera-RJ'
+            compliance_frameworks:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                minLength: 1
+              default:
+                - GDPR
+                - DPDP
+            data_residency_region:
+              type: string
+              minLength: 2
+              maxLength: 64
+              default: me-central-1
+
+    PendingMutation:
+      type: object
+      required:
+        - client_op_id
+        - entity_type
+        - op
+        - lamport_ts
+      properties:
+        client_op_id:
+          type: string
+          minLength: 1
+        entity_type:
+          type: string
+          minLength: 1
+        op:
+          type: string
+          enum: [upsert, delete, patch]
+        lamport_ts:
+          type: integer
+          minimum: 0
+
+    R31F34CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - device_id
+            - storage_engine
+            - last_sync_cursor
+            - pending_mutations
+            - lighthouse_pwa_score
+          properties:
+            device_id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              default: pixel-9-pro
+            storage_engine:
+              type: string
+              enum: [opfs, indexeddb, sqlite_wasm]
+              default: opfs
+            last_sync_cursor:
+              type: integer
+              minimum: 0
+              default: 10
+            pending_mutations:
+              type: array
+              items:
+                $ref: '#/components/schemas/PendingMutation'
+              default:
+                - client_op_id: op-1
+                  entity_type: bookmark
+                  op: upsert
+                  lamport_ts: 11
+            lighthouse_pwa_score:
+              type: integer
+              minimum: 0
+              maximum: 100
+              default: 98
+
+    AgentPlanNode:
+      type: object
+      required:
+        - id
+        - action
+        - depends_on
+      properties:
+        id:
+          type: string
+          minLength: 1
+        action:
+          type: string
+          minLength: 1
+        depends_on:
+          type: array
+          items:
+            type: string
+            minLength: 1
+
+    R31F35CreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BaseCreateRequest'
+        - type: object
+          required:
+            - goal
+            - max_steps
+            - max_tokens
+            - plan_nodes
+          properties:
+            goal:
+              type: string
+              minLength: 1
+              maxLength: 512
+              default: Optimize cache hit ratio
+            max_steps:
+              type: integer
+              minimum: 1
+              maximum: 64
+              default: 6
+            max_tokens:
+              type: integer
+              minimum: 100
+              maximum: 200000
+              default: 8000
+            plan_nodes:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/AgentPlanNode'
+              default:
+                - id: s1
+                  action: inspect_metrics
+                  depends_on: []
+                - id: s2
+                  action: tune_ttl
+                  depends_on:
+                    - s1
+
+    UpdateStateRequest:
+      type: object
+      required:
+        - id
+        - expected_version
+        - payload
+      properties:
+        id:
+          type: string
+        schema_version:
+          type: string
+          const: internal.core.v1
+        feature_id:
+          $ref: '#/components/schemas/Batch7FeatureCode'
+        expected_version:
+          type: integer
+          minimum: 1
+        simulate_pool_degraded:
+          type: boolean
+          default: false
+        payload:
+          type: object
+          additionalProperties: true
+
+    PersistedStateRecord:
+      type: object
+      required:
+        - id
+        - feature_id
+        - schema_version
+        - status
+        - version
+        - audit_checksum
+        - payload
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+        feature_id:
+          $ref: '#/components/schemas/Batch7FeatureCode'
+        schema_version:
+          type: string
+          const: internal.core.v1
+        status:
+          type: string
+          enum: [active, degraded_fallback, soft_deleted]
+        version:
+          type: integer
+          minimum: 1
+        audit_checksum:
+          type: string
+          description: Deterministic SHA-256 checksum covering persisted record state.
+        idempotency_key:
+          type: string
+        degraded:
+          type: boolean
+          default: false
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: ['string', 'null']
+          format: date-time
+
+    CloudEventEnvelope:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - data
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+        source:
+          type: string
+          format: uri-reference
+          example: /api/v2/tera_rj/air-gapped-sovereign-docker-helm-bundle
+        type:
+          $ref: '#/components/schemas/Batch7EventType'
+        datacontenttype:
+          type: string
+          default: application/json
+        subject:
+          type: string
+        time:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/PersistedStateRecord'
+
+    CloudEventSseFrame:
+      type: string
+      description: Server-Sent Event frame carrying a JSON-encoded CloudEvents 1.0 envelope.
+
+    MutationStateResponse:
+      type: object
+      required:
+        - record
+        - event
+      properties:
+        record:
+          $ref: '#/components/schemas/PersistedStateRecord'
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+        idempotent_replay:
+          type: boolean
+          default: false
+        degraded:
+          type: boolean
+          default: false
+
+    ListStateResponse:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersistedStateRecord'
+        total:
+          type: integer
+          minimum: 0
+        degraded:
+          type: boolean
+          default: false
+        fallback_reason:
+          type: string
+
+    SoftDeleteResponse:
+      type: object
+      required:
+        - id
+        - deleted
+        - version
+        - audit_checksum
+        - deleted_at
+        - event
+      properties:
+        id:
+          type: string
+        deleted:
+          type: boolean
+          const: true
+        version:
+          type: integer
+          minimum: 1
+        audit_checksum:
+          type: string
+        deleted_at:
+          type: string
+          format: date-time
+        event:
+          $ref: '#/components/schemas/CloudEventEnvelope'
+
+    ErrorEnvelope:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - OWN18_PROVIDER_UNAVAILABLE
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - VERSION_CONFLICT
+            - RATE_LIMIT_EXCEEDED
+            - INTERNAL_ERROR
+        message:
+          type: string
+        retryable:
+          type: boolean
+          default: false
+        degraded_fallback:
+          type: boolean
+          default: false
+        trace_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: object
+          additionalProperties: true

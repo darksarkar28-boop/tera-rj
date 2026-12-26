@@ -69,7 +69,8 @@ function makeRenditions() {
 }
 
 let renditions
-let clips
+// Do not generate 720 media segments synchronously while the player waits for its first frame.
+let clips = process.env.TERABOX_PREPARE_LONG_FIXTURE === '1' ? makeVideo() : undefined
 function playlist(length, name = 'clip', seconds = 10) {
   const lines = ['#EXTM3U', '#EXT-X-TARGETDURATION:' + seconds]
   for (let i = 0; i < length; i++) lines.push('#EXTINF:' + seconds + ',', cdn + '/' + name + i + '.ts')

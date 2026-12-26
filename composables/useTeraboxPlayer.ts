@@ -210,14 +210,16 @@ export function useTeraboxPlayer(renew: RenewTeraboxFile, findPublic: FindPublic
     try {
       if (stream) {
         const path = teraboxMediaUrl(stream)
-        if (element.canPlayType('application/vnd.apple.mpegurl')) {
+        // Native HLS may truncate the final segment after a renewed long-distance seek.
+        // Use the segment-aware player where Media Source Extensions are available.
+        const { default: HlsPlayer } = await import('hls.js')
+        if (signal.aborted) return
+        if (!HlsPlayer.isSupported()) {
+          if (!element.canPlayType('application/vnd.apple.mpegurl')) return fallback()
           element.addEventListener('error', onFailure, { once: true, signal })
           element.src = path
           return
         }
-        const { default: HlsPlayer } = await import('hls.js')
-        if (signal.aborted) return
-        if (!HlsPlayer.isSupported()) return fallback()
         const instance = new HlsPlayer({ maxBufferLength: 30 })
         player = instance
         instance.on(HlsPlayer.Events.ERROR, (_, data) => {

@@ -1,6 +1,11 @@
+import { workspaceFeatures } from './scripts/workspaceFeatures.ts'
+import { fileURLToPath } from 'node:url'
+import { cp } from 'node:fs/promises'
+import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
+  appConfig: workspaceFeatures(fileURLToPath(new URL('.', import.meta.url))),
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
   telemetry: false,
@@ -16,8 +21,27 @@ export default defineNuxtConfig({
   ],
 
   vite: {
+    // The player and transcoder are lazy vendor modules. Enforce separate ceilings
+    // for those two bundles while keeping the existing 500 kB limit for app code.
+    build: { chunkSizeWarningLimit: 710 },
     plugins: [
       tailwindcss(),
+      {
+        name: 'r31-client-size-budget',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_, bundle) {
+          if (this.environment.config.build.ssr) return
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue
+            const vendor = (name: string) => chunk.isDynamicEntry &&
+              chunk.moduleIds.some(id => id.replaceAll('\\', '/').includes('/node_modules/' + name + '/'))
+            const limit = vendor('mediabunny') ? 710 : vendor('hls.js') ? 605 : 500
+            const bytes = Buffer.byteLength(chunk.code)
+            if (bytes > limit * 1000) this.error(`${chunk.fileName} exceeds ${limit} kB (${bytes} bytes)`)
+          }
+        },
+      },
     ],
   },
 
@@ -70,6 +94,13 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    rollupConfig: { external: ['node:sqlite'] },
+    hooks: {
+      async compiled(nitro) {
+        // Include the migration plan even in a standalone .output deployment.
+        await cp(join(nitro.options.rootDir, 'db/migrations'), join(nitro.options.output.serverDir, 'db/migrations'), { recursive: true })
+      },
+    },
     storage: {
       cache: {
         driver: 'memory',

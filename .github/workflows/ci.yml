@@ -23,7 +23,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v4
+      - name: Install the pinned package manager
+        run: |
+          version=$(node -p "require('./package.json').packageManager")
+          [[ "$version" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global --ignore-scripts --no-fund --no-audit "$version"
+          test "pnpm@$(pnpm --version)" = "$version"
 
       - name: Prepare root app source
         id: app

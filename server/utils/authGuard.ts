@@ -17,6 +17,8 @@ export interface VerifiedPrincipal {
 export interface AuthGuardSuccess {
   ok: true
   principal: VerifiedPrincipal
+  explicitCredential: boolean
+  scopes: readonly string[]
   headers: Record<string, string>
 }
 
@@ -127,17 +129,15 @@ function normalizeHeader(headers: Record<string, string | string[] | undefined>,
 
 function parseSessionCookie(cookieHeader: string | undefined): string | undefined {
   if (!cookieHeader) return undefined
-  for (const part of cookieHeader.split(';')) {
-    const [k, ...rest] = part.trim().split('=')
-    if (k === 'tera_rj_session') {
-      try {
-        return decodeURIComponent(rest.join('='))
-      } catch {
-        return undefined
-      }
-    }
+  const matches = cookieHeader.split(';').filter(part => part.trim().split('=', 1)[0] === 'tera_rj_session')
+  if (matches.length !== 1) return undefined
+  const part = matches[0].trim()
+  if (!part.startsWith('tera_rj_session=')) return undefined
+  try {
+    return decodeURIComponent(part.slice('tera_rj_session='.length))
+  } catch {
+    return undefined
   }
-  return undefined
 }
 
 function parseRoles(rawJson: string): AuthRole[] {
@@ -161,10 +161,16 @@ export function authenticateRequest(
   const cookieToken = parseSessionCookie(normalizeHeader(headers, 'cookie'))
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined
 
-  const ambiguous = Object.entries(headers).some(([name, values]) =>
-    ['authorization', 'x-api-key', 'x-tenant-id'].includes(name.toLowerCase()) && Array.isArray(values) && values.length !== 1)
-  const candidateToken = ambiguous || (apiKeyHeader && authHeader) ? undefined
-    : apiKeyHeader ?? (authHeader ? bearerToken : cookieToken)
+  const names = Object.keys(headers).map(name => name.toLowerCase())
+  const ambiguous = ['authorization', 'x-api-key', 'x-tenant-id', 'cookie'].some(name =>
+    names.indexOf(name) !== names.lastIndexOf(name)) ||
+    Object.entries(headers).some(([name, value]) =>
+      ['authorization', 'x-api-key', 'x-tenant-id', 'cookie'].includes(name.toLowerCase()) &&
+      Array.isArray(value) && value.length !== 1)
+  const explicitCredential = names.includes('authorization') || names.includes('x-api-key')
+  const conflicting = names.includes('authorization') && names.includes('x-api-key')
+  const candidateToken = ambiguous || conflicting ? undefined
+    : explicitCredential ? apiKeyHeader ?? bearerToken : cookieToken
   if (!candidateToken) {
     return {
       ok: false,
@@ -176,6 +182,7 @@ export function authenticateRequest(
   }
 
   let principal: VerifiedPrincipal | null = null
+  let grantedScopes: readonly string[] = ['*']
 
   if (candidateToken.startsWith('r31s.')) {
     const verified = verifySessionSignature(candidateToken, env.TERA_RJ_AUTH_SIGNING_SECRET)
@@ -218,6 +225,7 @@ export function authenticateRequest(
           !(scopes.includes('*') || (options.scope && scopes.includes(options.scope)))) {
         return { ok: false, statusCode: 403, code: 'FORBIDDEN_SCOPE', message: 'Credential does not grant this scope', headers: NO_STORE_HEADERS }
       }
+      grantedScopes = scopes
       principal = {
         tenantId: row.tenant_id,
         actorId: row.actor_id,
@@ -282,7 +290,7 @@ export function authenticateRequest(
     }
   }
 
-  return { ok: true, principal, headers: NO_STORE_HEADERS }
+  return { ok: true, principal, explicitCredential, scopes: grantedScopes, headers: NO_STORE_HEADERS }
 }
 
 export function requireAuthenticatedPrincipal(event: H3Event, roles: AuthRole[]) {

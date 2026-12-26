@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 
 const EnvSchema = z.object({
@@ -27,8 +28,8 @@ export function getValidatedEnv(source: Record<string, string | undefined> = pro
   if (parsed.data.TERA_RJ_AUTH_SIGNING_SECRET === parsed.data.TERA_RJ_ENCRYPTION_KEY) {
     throw new Error('Invalid environment configuration: use independent signing and encryption keys')
   }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.TERA_RJ_DB_PATH === ':memory:') {
-    throw new Error('Invalid environment configuration: production requires a persistent TERA_RJ_DB_PATH')
+  if (parsed.data.NODE_ENV === 'production' && !isAbsolute(parsed.data.TERA_RJ_DB_PATH)) {
+    throw new Error('Invalid environment configuration: production requires a persistent absolute TERA_RJ_DB_PATH')
   }
   if (source === process.env) cachedEnv = parsed.data
   return parsed.data

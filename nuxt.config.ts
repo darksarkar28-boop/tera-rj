@@ -1,25 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { workspaceFeatures } from './scripts/workspaceFeatures.ts'
 import { fileURLToPath } from 'node:url'
 import { cp } from 'node:fs/promises'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 
-// Each stacked PR contributes four Nitro handlers. Advertise only complete sets.
-const endpointsByBatch = Array.from({ length: 16 }, (_, index) => {
-  const path = fileURLToPath(new URL(`./pages/unified/batch-${index + 1}.vue`, import.meta.url))
-  return [...new Set(readFileSync(path, 'utf8').match(/\/api\/v2\/tera_rj\/[a-z0-9_-]+/g))]
-})
-const mounted = (endpoint: string) => ['get', 'post', 'patch', 'delete'].every(method =>
-  existsSync(fileURLToPath(new URL(`./server${endpoint}.${method}.ts`, import.meta.url))))
-
-const installed = (ids: (string | number)[]) => Object.fromEntries(ids.map(id => [id, true]))
-
 export default defineNuxtConfig({
-  appConfig: {
-    r31WorkspaceFeatures: installed(endpointsByBatch[7].flatMap((path, i) => mounted(path) ? ['R31-F' + (36 + i)] : [])),
-    r31Endpoints: installed(endpointsByBatch.flat().filter(mounted)),
-    r31Batches: installed(endpointsByBatch.flatMap((paths, i) => paths.length === 5 && paths.every(mounted) ? [i + 1] : [])),
-  },
+  appConfig: workspaceFeatures(fileURLToPath(new URL('.', import.meta.url))),
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
   telemetry: false,

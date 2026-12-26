@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { applySqlMigrations, openDatabase, transaction } from '../server/utils/db.ts'
@@ -30,7 +30,9 @@ function open(t, path = ':memory:') {
 }
 
 test('production needs persistent storage and independent signing and encryption keys', () => {
-  assert.throws(() => getValidatedEnv({ ...secrets, NODE_ENV: 'production' }), /persistent/)
+  for (const path of [undefined, ':memory:', 'local.sqlite', 'file::memory:?cache=shared']) {
+    assert.throws(() => getValidatedEnv({ ...secrets, NODE_ENV: 'production', TERA_RJ_DB_PATH: path }), /persistent/)
+  }
   assert.throws(() => getValidatedEnv({ ...secrets, TERA_RJ_ENCRYPTION_KEY: secrets.TERA_RJ_AUTH_SIGNING_SECRET }), /independent/)
   assert.throws(() => getValidatedEnv({ ...secrets, TERA_RJ_ENCRYPTION_KEY: ' '.repeat(48) }), /Invalid environment/)
 })
@@ -149,4 +151,14 @@ test('kernel rejects cyclic dependencies and authenticates encrypted payloads', 
   const encrypted = encryptAes256Gcm('user settings', env)
   assert.equal(decryptAes256Gcm(encrypted, env), 'user settings')
   assert.throws(() => decryptAes256Gcm(encrypted, { ...env, TERA_RJ_ENCRYPTION_KEY: randomBytes(32).toString('hex') }))
+})
+
+test('an incomplete release never initializes a partial database', t => {
+  const dir = file(t)
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  cpSync('db/migrations', dir, { recursive: true })
+  rmSync(join(dir, '0002_batch2_r31_f06_f10.sql'))
+  assert.throws(() => applySqlMigrations(db, dir), /Incomplete/)
+  assert.equal(db.prepare('SELECT count(*) n FROM sqlite_master').get().n, 0)
 })

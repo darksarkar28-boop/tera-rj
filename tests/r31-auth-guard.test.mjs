@@ -78,6 +78,18 @@ describe('Phase 0 Centralized Fail-Closed Auth Guard & SQLite Store', () => {
     assert.equal(rCookie.ok, true)
   })
 
+  it('identifies the selected credential and rejects ambiguous or empty overrides', () => {
+    const cookie = 'tera_rj_session=' + alphaSession
+    const verify = headers => authenticateRequest(db, headers, { env: TEST_ENV })
+    assert.equal(verify({ cookie }).explicitCredential, false)
+    assert.equal(verify({ cookie, 'x-api-key': alphaKey }).explicitCredential, true)
+    assert.equal(verify({ cookie, authorization: '   ' }).statusCode, 401)
+    assert.equal(verify({ cookie, 'x-api-key': '' }).statusCode, 401)
+    assert.equal(verify({ cookie: cookie + '; ' + cookie }).statusCode, 401)
+    assert.equal(verify({ 'X-API-Key': alphaKey, 'x-api-key': betaKey }).statusCode, 401)
+    assert.equal(verify({ cookie, authorization: 'Bearer ' + alphaSession, 'x-api-key': '' }).statusCode, 401)
+  })
+
   it('rejects tampered session signature with 401', () => {
     const tampered = alphaSession.slice(0, -4) + 'AAAA'
     const res = authenticateRequest(db, { authorization: `Bearer ${tampered}` }, { env: TEST_ENV })

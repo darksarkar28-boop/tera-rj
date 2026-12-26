@@ -336,22 +336,18 @@ paths:
     get:
       tags: [R31-F38]
       operationId: getSessionBootstrap
-      summary: Retrieve R31-F38 Standalone Web Shell bootstrap state, capabilities, and active tenant context
+      summary: Read the signed workspace and installed feature identifiers
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+        - SessionCookie: []
       responses:
         '200':
           $ref: '#/components/responses/SessionBootstrapResponse'
-        '400':
-          $ref: '#/components/responses/ValidationErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedErrorResponse'
-        '403':
-          $ref: '#/components/responses/ForbiddenErrorResponse'
-        '409':
-          $ref: '#/components/responses/VersionConflictErrorResponse'
-        '429':
-          $ref: '#/components/responses/RateLimitErrorResponse'
-        '503':
-          $ref: '#/components/responses/ProviderUnavailableErrorResponse'
+        '401': {$ref: '#/components/responses/WorkspaceFailure'}
+        '403': {$ref: '#/components/responses/WorkspaceFailure'}
+        '429': {$ref: '#/components/responses/WorkspaceLimit'}
+        '503': {$ref: '#/components/responses/WorkspaceFailure'}
 
   /api/v2/session/preferences:
     patch:
@@ -371,19 +367,19 @@ paths:
                   type: string
                   enum: ['/', '/d/terabox', '/tools/pairdrop', '/tools/background-remover', '/tools/pdf-tools']
                 high_contrast: {type: boolean}
-                expected_version: {type: integer, minimum: 0}
+                expected_version: {type: integer, minimum: 0, maximum: 9007199254740990}
       responses:
         '200': {$ref: '#/components/responses/SessionBootstrapResponse'}
-        '400': {description: Malformed JSON}
-        '401': {description: Missing or invalid credential}
-        '403': {description: 'Forbidden role, scope or tenant'}
-        '409': {description: Stale workspace revision}
-        '411': {description: A known body length is required}
-        '413': {description: Request exceeds 2048 bytes}
-        '415': {description: JSON required}
-        '422': {description: Invalid preferences or revision}
-        '429': {description: Tenant request limit reached}
-        '503': {description: Workspace store unavailable}
+        '400': {$ref: '#/components/responses/WorkspaceFailure'}
+        '401': {$ref: '#/components/responses/WorkspaceFailure'}
+        '403': {$ref: '#/components/responses/WorkspaceFailure'}
+        '409': {$ref: '#/components/responses/WorkspaceFailure'}
+        '411': {$ref: '#/components/responses/WorkspaceFailure'}
+        '413': {$ref: '#/components/responses/WorkspaceFailure'}
+        '415': {$ref: '#/components/responses/WorkspaceFailure'}
+        '422': {$ref: '#/components/responses/WorkspaceFailure'}
+        '429': {$ref: '#/components/responses/WorkspaceLimit'}
+        '503': {$ref: '#/components/responses/WorkspaceFailure'}
 
   /api/v2/tera_rj/standalone-desktop-application:
     post:
@@ -591,6 +587,11 @@ paths:
 
 components:
   securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: tera_rj_session
+      description: A signed session cookie permits read access only.
     ApiKeyAuth:
       type: apiKey
       in: header
@@ -599,7 +600,7 @@ components:
     BearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+      bearerFormat: R31
       description: Authenticated user or service session token passed via Authorization Bearer header.
 
   headers:
@@ -699,11 +700,29 @@ components:
                 event: cloudevent
                 id: evt-r31-batch8-0001
                 data: {"specversion":"1.0","id":"evt-r31-batch8-0001","source":"/api/v2/tera_rj/active-active-multi-region-geo-replication","type":"com.aether.r31.active_active_multi_region_geo_replication.v1","datacontenttype":"application/json","time":"2026-12-19T00:00:00Z","data":{"id":"rec-001","feature_id":"R31-F36","schema_version":"internal.core.v1","status":"active","version":1,"audit_checksum":"sha256-example"}}
+    WorkspaceFailure:
+      description: Workspace request rejected or storage unavailable
+      headers:
+        Cache-Control:
+          schema: {type: string, const: 'private, no-store'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/WorkspaceError'}
+    WorkspaceLimit:
+      description: Workspace tenant budget exceeded
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+        Cache-Control:
+          schema: {type: string, const: 'private, no-store'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/WorkspaceError'}
     SessionBootstrapResponse:
       description: Standalone web shell bootstrap payload containing session context and enabled features
       headers:
         Cache-Control:
-          $ref: '#/components/headers/CacheControlNoStore'
+          schema: {type: string, const: 'private, no-store'}
       content:
         application/json:
           schema:
@@ -916,6 +935,21 @@ components:
               maximum: 86400
               default: 3600
 
+    WorkspaceError:
+      type: object
+      required: [ok, statusCode, error]
+      properties:
+        ok: {const: false}
+        statusCode: {type: integer}
+        error:
+          type: object
+          required: [code, message, retryable, degraded_fallback_used, correlation_id]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            retryable: {type: boolean}
+            degraded_fallback_used: {type: boolean}
+            correlation_id: {type: string}
     SessionBootstrapPayload:
       type: object
       required:
@@ -943,7 +977,7 @@ components:
         statusCode: {const: 200}
         bootstrap:
           type: object
-          required: [actor_id, tenant_id, version, roles, routes, prefs, bootstrap_claims, bootstrap_signature_hex, claims_sha256]
+          required: [actor_id, tenant_id, version, roles, routes, prefs, can_write_preferences, bootstrap_claims, bootstrap_signature_hex, claims_sha256]
           properties:
             actor_id: {type: string}
             tenant_id: {type: string}
@@ -956,6 +990,7 @@ components:
               properties:
                 home_route: {type: string}
                 high_contrast: {type: boolean}
+            can_write_preferences: {type: boolean}
             bootstrap_claims: {type: object}
             claims_sha256: {type: string}
             bootstrap_signature_hex: {type: string}
@@ -963,13 +998,9 @@ components:
           type: string
         enabled_features:
           type: array
-          items:
-            $ref: '#/components/schemas/Batch8FeatureCode'
-        csrf_token:
-          type: string
-        expires_at:
-          type: string
-          format: date-time
+          uniqueItems: true
+          description: Features installed in this build. Resource authorization is checked separately.
+          items: {type: string, pattern: '^R31-F(0[1-9]|[1-7][0-9]|80)$'}
         issued_at:
           type: string
           format: date-time

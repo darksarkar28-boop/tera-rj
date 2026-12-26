@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import Button from '~/components/ui/Button.vue'
+import Input from '~/components/ui/Input.vue'
+import Card from '~/components/ui/Card.vue'
 
 type FeatureKey = 'f36' | 'f37' | 'f38' | 'f39' | 'f40'
 
@@ -44,7 +47,7 @@ const FEATURES: Array<{
       target_org_id: 'org_beta',
       offered_capabilities: ['media.stream.read', 'qa.audit.read'],
       required_capabilities: ['media.stream.read'],
-      federation_grant_secret: 'fed_secret_rotation_token_2026',
+      federation_grant_secret: '',
       negotiation_latency_ms: 19,
       listing_tier: 'partner',
     },
@@ -111,6 +114,7 @@ const idempotencyKey = ref(`idem-b8-${Date.now()}`)
 const payloadText = ref(JSON.stringify((available[0] ?? FEATURES[0]).defaultPayload, null, 2))
 const records = ref<BatchRecord[]>([])
 interface Snapshot {
+  can_write_preferences: boolean
   tenant_id: string
   actor_id: string
   roles: string[]
@@ -122,6 +126,13 @@ const bootstrapResult = ref<Snapshot | null>(null)
 const home = ref('/')
 const contrast = ref(false)
 let controller: AbortController | undefined
+function disconnect() {
+  apiKey.value = ''
+  bearerToken.value = ''
+  discardAccount()
+  statusBanner.value = 'success'
+  statusDetail.value = 'Workspace cleared on this page. Stored sessions and keys remain active.'
+}
 function discardAccount() {
   controller?.abort()
   controller = undefined
@@ -142,6 +153,7 @@ const statusDetail = ref('')
 const activeFeature = computed(() => FEATURES.find((f) => f.key === activeKey.value) ?? FEATURES[0])
 
 function selectFeature(key: FeatureKey) {
+  records.value = []
   activeKey.value = key
   const found = FEATURES.find((f) => f.key === key)
   if (found) {
@@ -170,15 +182,24 @@ function buildAuthHeaders(includeIdempotency = false): Record<string, string> {
   return headers
 }
 
+function beginRequest() {
+  controller?.abort()
+  controller = new AbortController()
+  return controller
+}
+
 async function loadRecords() {
+  const request = beginRequest()
   loading.value = true
   errorMessage.value = ''
   try {
     const res = await fetch(activeFeature.value.endpoint, {
+      signal: request.signal,
       method: 'GET',
       headers: buildAuthHeaders(false),
     })
     const data = (await res.json()) as { ok?: boolean; records?: BatchRecord[]; error?: { message?: string } }
+    if (request.signal.aborted) return
     if (!res.ok || !data.ok) {
       statusBanner.value = 'error'
       errorMessage.value = data.error?.message ?? `Request failed (${res.status})`
@@ -188,19 +209,22 @@ async function loadRecords() {
     statusBanner.value = 'success'
     statusDetail.value = `Loaded ${records.value.length} record(s) for ${activeFeature.value.code}`
   } catch (err) {
+    if (request.signal.aborted) return
     statusBanner.value = 'error'
     errorMessage.value = err instanceof Error ? err.message : 'Network error'
   } finally {
-    loading.value = false
+    if (!request.signal.aborted) loading.value = false
   }
 }
 
 async function createRecord() {
+  const request = beginRequest()
   loading.value = true
   errorMessage.value = ''
   try {
     const parsed = JSON.parse(payloadText.value) as Record<string, unknown>
     const res = await fetch(activeFeature.value.endpoint, {
+      signal: request.signal,
       method: 'POST',
       headers: buildAuthHeaders(true),
       body: JSON.stringify(parsed),
@@ -210,6 +234,7 @@ async function createRecord() {
       record?: BatchRecord
       error?: { message?: string; code?: string }
     }
+    if (request.signal.aborted) return
     if (!res.ok || !data.ok) {
       statusBanner.value = 'error'
       errorMessage.value = `${data.error?.code ?? res.status}: ${data.error?.message ?? 'Create failed'}`
@@ -225,22 +250,26 @@ async function createRecord() {
     idempotencyKey.value = `idem-${activeKey.value}-${Date.now()}`
     await loadRecords()
   } catch (err) {
+    if (request.signal.aborted) return
     statusBanner.value = 'error'
     errorMessage.value = err instanceof Error ? err.message : 'Invalid JSON payload'
   } finally {
-    loading.value = false
+    if (!request.signal.aborted) loading.value = false
   }
 }
 
 async function deleteRecord(id: string) {
+  const request = beginRequest()
   loading.value = true
   errorMessage.value = ''
   try {
     const res = await fetch(`${activeFeature.value.endpoint}?id=${encodeURIComponent(id)}`, {
+      signal: request.signal,
       method: 'DELETE',
       headers: buildAuthHeaders(false),
     })
     const data = (await res.json()) as { ok?: boolean; error?: { message?: string } }
+    if (request.signal.aborted) return
     if (!res.ok || !data.ok) {
       statusBanner.value = 'error'
       errorMessage.value = data.error?.message ?? `Delete failed (${res.status})`
@@ -250,18 +279,18 @@ async function deleteRecord(id: string) {
     statusDetail.value = `Soft-deleted ${id}`
     await loadRecords()
   } catch (err) {
+    if (request.signal.aborted) return
     statusBanner.value = 'error'
     errorMessage.value = err instanceof Error ? err.message : 'Delete network error'
   } finally {
-    loading.value = false
+    if (!request.signal.aborted) loading.value = false
   }
 }
 
 async function fetchWebBootstrap(save = false) {
   const previous = bootstrapResult.value
-  const request = new AbortController()
-  controller?.abort()
-  controller = request
+  if (save && !previous?.can_write_preferences) return
+  const request = beginRequest()
   loading.value = true
   errorMessage.value = ''
   statusBanner.value = 'idle'
@@ -278,7 +307,7 @@ async function fetchWebBootstrap(save = false) {
     if (request.signal.aborted) return
     if (!res.ok || data?.ok !== true) throw new Error(data?.error?.message || `Session request failed (${res.status})`)
     const snapshot: Snapshot = data.bootstrap
-    if (!snapshot?.tenant_id || !snapshot.actor_id || !Array.isArray(snapshot.roles) ||
+    if (!snapshot?.tenant_id || typeof snapshot.can_write_preferences !== 'boolean' || !snapshot.actor_id || !Array.isArray(snapshot.roles) ||
         !Number.isSafeInteger(snapshot.version) || !Array.isArray(snapshot.routes) ||
         !snapshot.routes.every(route => typeof route === 'string' && /^\/[a-z0-9/-]*$/.test(route) && !route.includes('//')) ||
         !snapshot.routes.includes(snapshot.prefs?.home_route) || typeof snapshot.prefs?.high_contrast !== 'boolean') {
@@ -300,64 +329,55 @@ async function fetchWebBootstrap(save = false) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-6xl space-y-6 p-6">
-    <header class="rounded-xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
-      <h1 class="text-2xl font-bold">
-        Workspace settings
-      </h1>
-      <p class="mt-1 text-sm text-slate-300">
-        Connect with one credential to view your workspace and change personal preferences.
+  <main class="w-full space-y-6 pb-12 text-[var(--text-primary)]">
+    <header class="space-y-1">
+      <h1 class="text-2xl font-bold tracking-tight">Workspace settings</h1>
+      <p class="text-sm text-[var(--text-secondary)]">
+        Enter one credential to edit preferences. A browser session provides read-only access.
       </p>
     </header>
 
-    <section class="grid gap-4 rounded-xl border border-slate-700 bg-slate-900/70 p-4 md:grid-cols-3">
-      <label class="flex flex-col gap-1 text-xs text-slate-300">
-        <span>API Key (`x-api-key`)</span>
-        <input
-          v-model="apiKey"
-          type="password"
-          autocomplete="off"
-          class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-        >
-      </label>
-      <label class="flex flex-col gap-1 text-xs text-slate-300">
-        <span>Session Bearer Token</span>
-        <input
-          v-model="bearerToken"
-          type="password"
-          autocomplete="off"
-          class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-        >
-      </label>
-      <label v-if="available.length" class="flex flex-col gap-1 text-xs text-slate-300">
-        <span>Idempotency-Key</span>
-        <input
-          v-model="idempotencyKey"
-          type="text"
-          class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-        >
-      </label>
-    </section>
+    <Card :hoverable="false">
+      <form class="space-y-4" @submit.prevent="fetchWebBootstrap()">
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="space-y-2 text-sm" for="workspace-api-key">
+            <span>API key</span>
+            <Input id="workspace-api-key" v-model="apiKey" type="password" autocomplete="off" />
+          </label>
+          <label class="space-y-2 text-sm" for="workspace-session">
+            <span>Session bearer token</span>
+            <Input id="workspace-session" v-model="bearerToken" type="password" autocomplete="off" />
+          </label>
+          <label v-if="available.length" for="workspace-replay" class="space-y-2 text-sm">
+            <span>Idempotency key</span>
+            <Input id="workspace-replay" v-model="idempotencyKey" />
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <Button id="workspace-load" type="submit" :loading="loading">Load workspace</Button>
+          <Button
+            v-if="apiKey || bearerToken || bootstrapResult || loading"
+            id="workspace-disconnect"
+            variant="secondary"
+            @click="disconnect"
+          >
+            Disconnect
+          </Button>
+        </div>
+      </form>
+    </Card>
 
-    <nav class="flex flex-wrap gap-2" aria-label="Batch 8 Features">
-      <button
+    <nav v-if="available.length" class="flex flex-wrap gap-2" aria-label="Batch 8 features">
+      <Button
         v-for="feat in available"
+        :id="'workspace-' + feat.key"
         :key="feat.key"
-        type="button"
-        class="rounded-lg border px-3 py-2 text-sm font-medium transition"
-        :class="activeKey === feat.key ? 'border-emerald-400 bg-emerald-600 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'"
+        :disabled="loading"
+        :variant="activeKey === feat.key ? 'primary' : 'secondary'"
         @click="selectFeature(feat.key)"
       >
         {{ feat.code }}
-      </button>
-      <button
-        type="button"
-        class="ml-auto rounded-lg border border-sky-500 bg-sky-700 px-3 py-2 text-sm font-medium text-white"
-        :disabled="loading"
-        @click="fetchWebBootstrap()"
-      >
-        {{ loading ? 'Connecting…' : 'Load workspace' }}
-      </button>
+      </Button>
     </nav>
 
     <div
@@ -382,39 +402,36 @@ async function fetchWebBootstrap(save = false) {
       {{ statusDetail }}
     </div>
 
-    <form
-      v-if="bootstrapResult"
-      class="space-y-4 rounded-xl border p-5 text-white"
-      :class="contrast ? 'border-white bg-black' : 'border-slate-700 bg-slate-900'"
-      @submit.prevent="fetchWebBootstrap(true)"
-    >
-      <h2 class="text-lg font-semibold">
-        {{ bootstrapResult.tenant_id }} / {{ bootstrapResult.actor_id }}
-      </h2>
-      <p>{{ bootstrapResult.roles.join(', ') }} · Revision {{ bootstrapResult.version }}</p>
-      <label class="flex flex-col gap-2">
-        Home page
-        <select v-model="home" class="rounded border border-current bg-slate-950 p-3">
-          <option v-for="route in bootstrapResult.routes" :key="route" :value="route">
-            {{ route }}
-          </option>
-        </select>
-      </label>
-      <label class="flex items-center gap-2">
-        <input v-model="contrast" type="checkbox"> High contrast on this panel
-      </label>
-      <div class="flex items-center gap-4">
-        <button
-          v-if="bootstrapResult.roles.some(role => ['admin', 'writer'].includes(role))"
-          class="rounded bg-sky-700 px-4 py-3 font-medium text-white"
-          type="submit"
-        >
-          Save preferences
-        </button>
-        <span v-else>Read-only access</span>
-        <NuxtLink class="underline" :to="bootstrapResult.prefs.home_route">Open saved home page</NuxtLink>
-      </div>
-    </form>
+    <Card v-if="bootstrapResult" :hoverable="false" :class="{ '!bg-black !text-white !border-white': contrast }">
+      <form class="space-y-4" @submit.prevent="fetchWebBootstrap(true)">
+        <h2 class="break-words text-lg font-semibold">
+          {{ bootstrapResult.tenant_id }} / {{ bootstrapResult.actor_id }}
+        </h2>
+        <p>{{ bootstrapResult.roles.join(', ') }} · Revision {{ bootstrapResult.version }}</p>
+        <label class="flex flex-col gap-2" for="workspace-home">
+          Home page
+          <select
+            id="workspace-home"
+            v-model="home"
+            :disabled="!bootstrapResult.can_write_preferences"
+            class="rounded-lg border border-current bg-[var(--bg-input)] p-3 text-[var(--text-primary)]"
+          >
+            <option v-for="route in bootstrapResult.routes" :key="route" :value="route">
+              {{ route }}
+            </option>
+          </select>
+        </label>
+        <label class="flex items-center gap-2" for="workspace-contrast">
+          <input id="workspace-contrast" v-model="contrast" :disabled="!bootstrapResult.can_write_preferences" type="checkbox">
+          High contrast on this panel
+        </label>
+        <div class="flex flex-wrap items-center gap-4">
+          <Button v-if="bootstrapResult.can_write_preferences" id="workspace-save" type="submit">Save preferences</Button>
+          <span v-else>Read-only access</span>
+          <NuxtLink class="underline" :to="bootstrapResult.prefs.home_route">Open saved home page</NuxtLink>
+        </div>
+      </form>
+    </Card>
     <section v-if="available.length" class="grid gap-6 lg:grid-cols-2">
       <div class="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 class="text-lg font-semibold text-white">

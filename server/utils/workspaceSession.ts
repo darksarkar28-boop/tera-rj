@@ -29,7 +29,7 @@ export function takeWorkspaceCredit(db: DatabaseSync, tenant: string, now: numbe
   })
 }
 
-export function workspaceSnapshot(db: DatabaseSync, principal: VerifiedPrincipal, patch?: Settings) {
+export function workspaceSnapshot(db: DatabaseSync, principal: VerifiedPrincipal, patch?: Settings, canWrite = false) {
   const { tenantId, actorId, roles } = principal
   const secret = getValidatedEnv().TERA_RJ_AUTH_SIGNING_SECRET
   const row = db.prepare(`SELECT home_route, high_contrast, version FROM r31_workspace_settings
@@ -54,7 +54,7 @@ export function workspaceSnapshot(db: DatabaseSync, principal: VerifiedPrincipal
   }
   const claims = {
     tenant_id: tenantId, actor_id: actorId, roles, standalone_mode: true,
-    version, prefs, routes, contract: 'contracts.ui.webshell.npm.v1',
+    version, prefs, routes, can_write_preferences: canWrite, contract: 'contracts.ui.webshell.npm.v1',
   }
   const encoded = canonicalJson(claims)
   return {
@@ -80,7 +80,7 @@ export async function handleWorkspace(event: H3Event, write: boolean, installed:
     })
     const auth = authorize()
     if (!auth.ok) return fail(auth.statusCode, auth.code, auth.message)
-    if (write && !headers.authorization && !headers['x-api-key']) {
+    if (write && !auth.explicitCredential) {
       return fail(403, 'EXPLICIT_CREDENTIAL_REQUIRED', 'Use an API key or bearer session to change settings')
     }
     if (!takeWorkspaceCredit(db, auth.principal.tenantId, Date.now())) {
@@ -110,7 +110,10 @@ export async function handleWorkspace(event: H3Event, write: boolean, installed:
       // Recheck revocation inside the write transaction after any asynchronous body read.
       const current = authorize()
       if (!current.ok) return fail(current.statusCode, current.code, current.message)
-      const snapshot = workspaceSnapshot(db, current.principal, patch)
+      const canWrite = current.explicitCredential &&
+        current.principal.roles.some(role => role === 'admin' || role === 'writer') &&
+        current.scopes.some(scope => scope === '*' || scope === 'workspace:write')
+      const snapshot = workspaceSnapshot(db, current.principal, patch, canWrite)
       if (!snapshot) return fail(409, 'VERSION_CONFLICT', 'Settings changed. Reload the session before saving.')
       return {
         ok: true as const, statusCode: 200, bootstrap: snapshot,

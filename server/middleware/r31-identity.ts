@@ -1,4 +1,4 @@
-import { defineEventHandler, getHeaders, getQuery, getRequestURL, setResponseStatus } from 'h3'
+import { defineEventHandler, getQuery, getRequestURL, setResponseStatus } from 'h3'
 import { requireAuthenticatedPrincipal } from '../utils/authGuard.ts'
 
 export default defineEventHandler((event) => {
@@ -11,8 +11,7 @@ export default defineEventHandler((event) => {
     return { ok: false, error: result.error }
   }
   const query = getQuery(event)
-  const headers = getHeaders(event)
-  if (!read && !headers.authorization && !headers['x-api-key']) {
+  if (!read && !result.explicitCredential) {
     setResponseStatus(event, 403)
     return { ok: false, error: { code: 'EXPLICIT_CREDENTIAL_REQUIRED', message: 'Use an API key or bearer session' } }
   }

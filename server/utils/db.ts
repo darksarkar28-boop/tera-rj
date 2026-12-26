@@ -35,6 +35,11 @@ export function transaction<T>(db: DatabaseSync, run: () => T): T {
 export function applySqlMigrations(db: DatabaseSync, migrationsDir = findMigrationsDir()): string[] {
   const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort()
   if (files.length === 0) throw new Error('No R31 database migrations found')
+  if (files.includes('0000_auth_and_tenants.sql')) {
+    if (files.length < 18 || files.some((file, i) => !file.startsWith(String(i).padStart(4, '0') + '_'))) {
+      throw new Error('Incomplete or out-of-order R31 migration package')
+    }
+  }
   const plan = files.map(name => {
     const sql = fs.readFileSync(path.join(migrationsDir, name), 'utf8')
     return { name, sql, digest: createHash('sha256').update(sql).digest('hex') }
